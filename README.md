@@ -29,6 +29,10 @@ parts when it runs past Telegram's 4,096-character limit):
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
   Palantir, Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.
+- 🔁 **weekly sell-rule check**: a second cloud agent (Sonnet, Mondays 06:00 SGT) re-judges
+  ONLY your sell conditions (`breaks_if`) into `sell_watch.json` — e.g. "Chris Camillo
+  sells out of Amazon" — so a fired rule shows within a week, not a month. Newer weekly
+  rows replace the monthly ones; the line says "sell rule re-checked <date>".
 - 🧪 **monthly verdict**: a cloud agent (Opus, on the 28th) judges every thesis point
   (holding/mixed/weakening), every bear-case risk (happening/partly/not happening) and
   every sell condition, with sources. The code then turns those judgments into a bull
@@ -77,7 +81,8 @@ So the rule is not an edge. It's a cheap way to stay disciplined and out of stoc
 | `crash_bot.py` | the bot (stdlib only, no state; everything recomputed each run) |
 | `crash_validate.py` | offline self-test; a red test means no message goes out |
 | `thesis_check.py` | the monthly thesis check's contract: `--prompt` (lines to judge), `--verify` (strict schema); the score is computed here, not by the agent |
-| `thesis_scores.json` | the latest monthly check (written by the cloud routine on the 1st) |
+| `thesis_scores.json` | the latest monthly check (written by the cloud routine on the 28th) |
+| `sell_watch.json` | the latest weekly sell-rule check (`--prompt-sells` / `--verify-sells`) |
 | `crash_backtest.py` | the test above, reproducible: `python3 crash_backtest.py` |
 | `.github/workflows/crash-daily.yml` | the weekday schedule |
 | `archive/` | the old stock-picking system, frozen but still runnable: `cd archive && python3 homily_validate.py` |
