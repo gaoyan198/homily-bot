@@ -91,8 +91,24 @@ def read(tk, cfg, fetch=fetch_daily):
     if tape != listing:
         lb = fetch(listing, rng="1y")
         fx = lb[-1][4] / bars[-1][4]
-    return {"sig": danny_signal(tk, bars), "tape": tape, "n": len(bars),
-            "fx": fx, "brk": breakouts(bars)}
+    sig = danny_signal(tk, bars)
+    return {"sig": sig, "tape": tape, "n": len(bars), "fx": fx,
+            "brk": breakouts(bars), "wd": whale_dips(tk, bars, sig)}
+
+
+def whale_dips(tk, bars, sig=None, look=ALERT_LOOK, signal=danny_signal):
+    """-> most recent 🐳 WHALE-DIP day in the last `look` sessions as
+    {"ago", "date", "zone": the add zone that day}, or None. `sig` = the
+    already-computed signal for the last bar. Never raises."""
+    try:
+        for k in range(look):
+            pre = bars[:len(bars) - k]
+            s = sig if (k == 0 and sig is not None) else signal(tk, pre)
+            if whale_dip(s):
+                return {"ago": k, "date": pre[-1][0], "zone": s.add_zone}
+    except Exception:                             # noqa: BLE001
+        pass
+    return None
 
 
 def breakouts(bars, look=BRK_LOOK):
@@ -148,7 +164,7 @@ def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
                                       ("flow", s.whale.divergence),
                                       ("shelf", s.whale.shelf_stable)) if on)
         parts.append(f"🐳 {ev}"
-                     + (" → WHALE-DIP add, ≤2% of account" if whale_dip(s) else ""))
+                     + (" → 🐳 WHALE-DIP (a best-signal day)" if whale_dip(s) else ""))
     tape = (f" · read on {esc(r['tape'])} (home listing), prices "
             "converted at today's ratio" if fx else "")
     warm = (" · ⚠ under a year of history, trend reads not warmed up"
@@ -178,43 +194,58 @@ def block(sats, reads, today=None):
     out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
     for tk, c in sats.items():
         out += line(tk, c, reads.get(tk), today=today)
-    out.append("<i>best-tested entry: ⤴ breakout+🐳 (+1.2 pts over 3 months, "
-               "+1.5 on the 2021 crashers, smaller drops; none at 1 month), "
-               "then 🐳 whale-dip (+1.4 pts); ⭐ alone and "
-               "support without 🐳 did no better than any day. None beat "
-               "buying on a schedule over 10 years — let them pick the day, "
-               "never whether</i>")
+    out.append("<i>best signals, weighted equally: ⤴ breakout+🐳 and 🐳 "
+               "whale-dip (+1.2 / +1.4 pts over 3 months vs any day; the "
+               "whale footprint is what carries it). ⭐ alone and support "
+               "without 🐳 did no better than any day. None beat buying on "
+               "a schedule over 10 years — let them pick the day, never "
+               "whether</i>")
     return out
 
 
 def alerts(sats, reads, sell=frozenset(), look=ALERT_LOOK,
            esc=lambda x: html.escape(str(x), quote=False)):
     """Pure. -> 🚨 headline lines for the TOP of the digest: one per name
-    whose ⤴ breakout+🐳 fired within `look` sessions (owner 2026-11-30:
-    "indicate when the best signal fires so I can prepare to buy").
+    whose ⤴ breakout+🐳 OR 🐳 WHALE-DIP fired within `look` sessions —
+    weighted EQUALLY (owner 2026-11-30, after the Oct–Nov review: whale-dip
+    caught the Palantir bottom the breakout alert missed; the 5y tests had
+    them tied, +1.2 vs +1.4 pts over 60 days).
     `sell` = tickers whose own thesis sell rule has fired — the alert says
     so instead of reading as a clean buy."""
     out = []
     for tk, c in sats.items():
         r = reads.get(tk)
-        b = r.get("brk") if isinstance(r, dict) else None
-        if not b or b["ago"] >= look:
+        if not isinstance(r, dict) or "sig" not in r:
             continue
         conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
         ap = "≈" if r.get("fx") else ""
-        when = (f"at the {b['date']:%a %d %b} close" if b["ago"] == 0 else
-                f"on {b['date']:%a %d %b} ({b['ago']} session"
-                f"{'s' if b['ago'] > 1 else ''} ago, still fresh)")
-        ln = (f"🚨 <b>BEST SIGNAL: {esc(c.get('name', tk))} ⤴ breakout+🐳</b> "
-              f"{when} — closed above {ap}{_g(conv(b['level']))}, now "
-              f"{_g(conv(r['sig'].chips.last))}. If {esc(c.get('name', tk))} "
-              "money goes in this month, this is the day to use; judge it at "
-              "~3 months, not 1.")
+        what = []
+        b, w = r.get("brk"), r.get("wd")
+        if b and b["ago"] < look:
+            what.append(f"⤴ breakout+🐳 {_when(b)} (closed above "
+                        f"{ap}{_g(conv(b['level']))})")
+        if w and w["ago"] < look:
+            z = (f" (at support {ap}{_g(conv(w['zone'][0]))}–"
+                 f"{_g(conv(w['zone'][1]))})" if w.get("zone") else "")
+            what.append(f"🐳 whale-dip {_when(w)}{z}")
+        if not what:
+            continue
+        nm = esc(c.get("name", tk))
+        ln = (f"🚨 <b>BEST SIGNAL: {nm}</b> — " + " + ".join(what)
+              + f", now {_g(conv(r['sig'].chips.last))}. If {nm} money goes "
+              "in this month, this is the day to use; judge it at ~3 months, "
+              "not 1.")
         if tk in sell:
             ln += (" ⚠ <b>But your own sell rule fired</b> for this stock — "
                    "decide the thesis first.")
         out.append(ln)
     return out
+
+
+def _when(e):
+    return (f"at the {e['date']:%a %d %b} close" if e["ago"] == 0 else
+            f"on {e['date']:%a %d %b}, {e['ago']} session"
+            f"{'s' if e['ago'] > 1 else ''} ago")
 
 
 def read_all(sats, fetch=fetch_daily):
