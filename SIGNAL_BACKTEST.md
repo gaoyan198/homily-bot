@@ -1,0 +1,49 @@
+# Best-signal backtest — 2026-11-30
+
+Rules frozen and committed (0564545) before the first run; script
+`signal_backtest.py`, raw output `signal_backtest_results.txt`. 10 years of
+Yahoo daily data to 2026-11-30, the live bot's exact signal code, entry at the
+next day's close (the morning after the alert).
+
+## Plain answer
+
+- **⤴ breakout+🐳 is a real, if modest, better entry.** Over 3 months it beat
+  an ordinary day by +1.6 pts on the old bot list and by **+4.6 pts on the 2021
+  hype stocks, including the ones that crashed**.
+- **🐳 whale-dip is not.** +0.4 pts on the old list and **−2.5 pts on the 2021
+  hype stocks**: on names that keep falling, the whales absorbing the dip were
+  wrong more often than right. Over 6 months it was −6.8 pts there. This
+  reverses the old 5-year study (§5h, +1.4 pts), which entered same-day, used a
+  shorter window and pooled both lists.
+- **Weighting them equally makes the alert worse than an ordinary day** on the
+  control list (−1.2 pts). The pre-registered verdict is that the breakout is the
+  stronger signal in both lists; the code doesn't re-weight on its own, so this is
+  the owner's call.
+- **Using either signal to pick the day inside the month cost money**: −0.1% of
+  end value on the hype list, −1.3% on the old list, −0.8% on your four names, vs
+  simply buying on the first trading day. Small, but a cost, not a gain. A signal
+  arrived in only about half of all months; in the rest the money waited until
+  month-end, and waiting in a rising market costs.
+
+## Numbers (forward 60 sessions, mean)
+
+| | old list (36, hindsight) | 2021 hype (22, THE judge) | yours (4) |
+|---|---|---|---|
+| any day | +9.2% | +2.9% | +8.9% |
+| either signal | +10.2% | +1.8% | +6.4% |
+| ⤴ breakout+🐳 | **+10.8%** | **+7.5%** | +7.0% |
+| 🐳 whale-dip | +9.7% | +0.4% | +6.3% |
+| pick-the-day vs 1st of month (end value) | −1.33% | −0.12% | −0.78% |
+
+## Verdicts (as pre-registered)
+
+- V1 entry: EITHER signal is **no better than any day** (B −1.15 pts).
+- V2 equal weight: **breakout is stronger in both universes** (BRK−WD: A +1.15,
+  B +7.16 pts) → reported to the owner; no automatic change.
+- V3 schedule: picking the day **costs** (A −1.33%, B −0.12%).
+
+## Limits
+
+No dividends (same for every arm). The old list is hindsight-biased; the 2021
+hype list is the honest control. Day-rows cluster (episodes printed). Your four
+names are an anecdote. Anthropic has too little history to test.

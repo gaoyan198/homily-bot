@@ -194,12 +194,12 @@ def block(sats, reads, today=None):
     out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
     for tk, c in sats.items():
         out += line(tk, c, reads.get(tk), today=today)
-    out.append("<i>best signals, weighted equally: ⤴ breakout+🐳 and 🐳 "
-               "whale-dip (+1.2 / +1.4 pts over 3 months vs any day; the "
-               "whale footprint is what carries it). ⭐ alone and support "
-               "without 🐳 did no better than any day. None beat buying on "
-               "a schedule over 10 years — let them pick the day, never "
-               "whether</i>")
+    out.append("<i>10y test (SIGNAL_BACKTEST.md): ⤴ breakout+🐳 beat an "
+               "ordinary day by +1.6 pts over 3 months (+4.6 on the 2021 "
+               "crashers); 🐳 whale-dip +0.4 (−2.5 on the crashers). Alerts "
+               "weighted equally — your call. Waiting for a signal inside the "
+               "month cost 0.1–1.3% vs buying on the 1st. None beat buying on "
+               "a schedule over 10 years.</i>")
     return out
 
 
