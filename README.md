@@ -28,7 +28,9 @@ parts when it runs past Telegram's 4,096-character limit):
   not advice: you decide.
 - 📡 **Danny + whale signals** (`signals.py`, reinstated 2026-11-30): the original
   Danny-bot states (⭐ ACCUMULATE · 🟢 HOLD · 🟡 PULLBACK · 🔵 BOTTOMING · ⚪ CAUTION),
-  the add zone, and the 🐳 whale-accumulation footprint, for the satellite stocks
+  the add zone, the 🐳 whale-accumulation footprint, and ⤴ breakout+🐳 (first close
+  above the overhead resistance shelf with 🐳 in the last two weeks — the best-tested
+  entry, shown on the day and dated for 10 sessions after), for the satellite stocks
   only. The engine is the archived one, unchanged. SK hynix reads off its Korean
   listing (000660.KS) because the US ADR only started trading in July 2026. QQQ (the
   Nasdaq-100 you crash-buy) gets the signals too, via `signals_also`, with no thesis

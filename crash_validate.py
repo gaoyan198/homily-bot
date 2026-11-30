@@ -192,7 +192,7 @@ assert "unavailable" in sg.line("X", c8, None)[0]
 assert "not warmed" in "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA",
                                                      "n": 120, "fx": None}))
 b8 = sg.block({"AAA": c8, "BBB": {"name": "B"}}, {"AAA": {"young": 3, "tape": "AAA"}})
-assert "DANNY + WHALE SIGNALS" in b8[1] and "never beat" in b8[-1]
+assert "DANNY + WHALE SIGNALS" in b8[1] and "None beat" in b8[-1]
 assert any("B</b> — signal unavailable" in x for x in b8), "missing read = unavailable"
 assert sg.block({}, {}) == []
 # read(): real engine on synthetic bars (offline); a twin tape sets fx
@@ -226,6 +226,30 @@ assert cb.signal_lines({}) == []
 nt8 = "\n".join(sg.line("QQQ", {"name": "Nasdaq-100", "note": "you buy <XNAS>"},
                         {"sig": _sig(state="HOLD"), "tape": "QQQ", "n": 900, "fx": None}))
 assert "you buy &lt;XNAS&gt;" in nt8, "per-name note printed, escaped"
+# ⤴ breakout: today vs dated recent event, level converted on a twin tape
+bk = lambda b, fx=None: "\n".join(sg.line("AAA", c8, {"sig": _sig(state="HOLD", whale=False),
+                                   "tape": "AAA", "n": 900, "fx": fx, "brk": b}))
+assert "⤴ <b>BREAKOUT+🐳 at the last close</b> (Thu 01 Jan, closed above 250.00)" in bk({"ago": 0, "date": D0, "level": 250.0})
+assert "⤴ breakout+🐳 on 01 Jan (3 sessions ago, above 250.00)" in bk({"ago": 3, "date": D0, "level": 250.0})
+assert "1 session ago" in bk({"ago": 1, "date": D0, "level": 250.0})
+assert "above ≈25.00" in bk({"ago": 0, "date": D0, "level": 250.0}, fx=0.1)
+assert "⤴" not in bk(None)
+_ob = sg.homily_breakout.breakout_today
+sg.homily_breakout.breakout_today = lambda b: 1 / 0
+try:
+    assert sg.breakouts(tapes["TAPE"]) is None, "a breakout failure = no tag, no crash"
+finally:
+    sg.homily_breakout.breakout_today = _ob
+_hits = {len(tapes["TAPE"]) - 2}
+sg.homily_breakout.breakout_today = lambda b: len(b) in _hits
+try:
+    e8 = sg.breakouts(tapes["TAPE"])
+    assert e8["ago"] == 2 and e8["date"] == tapes["TAPE"][-3][0], e8
+    _hits = {len(tapes["TAPE"]) - 10}
+    assert sg.breakouts(tapes["TAPE"]) is None, "older than 10 sessions = gone"
+finally:
+    sg.homily_breakout.breakout_today = _ob
+assert "brk" in r8
 print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
 
 # [9] Telegram split: the full message runs past 4096 chars now; parts
