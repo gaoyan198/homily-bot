@@ -37,7 +37,7 @@ parts when it runs past Telegram's 4,096-character limit):
   only. The engine is the archived one, unchanged. SK hynix reads off its Korean
   listing (000660.KS) because the US ADR only started trading in July 2026. QQQ (the
   Nasdaq-100 you crash-buy) gets the signals too, via `signals_also`, with no thesis
-  check; the −10% rule still decides its buys. Anthropic
+  check; the −10% rule still decides its buys. SPY (the S&P 500 you crash-buy as CSPX) likewise. Anthropic
   shows "too new" until it has 75 trading days (~March 2027). Information, not orders:
   the old tests never found these beating buying on a schedule.
 - 🛒 **today's orders**: on the first weekday of the month, and for a week after a zone opens
