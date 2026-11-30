@@ -5,7 +5,9 @@ Danny + whale signals for the satellite names — reinstated 2026-11-30.
 
 Owner's call (2026-11-30): bring back the original Danny-bot states and
 the 🐳 whale-accumulation read, but ONLY for the hand-picked satellite
-names in crash_plan.json (SKHY, AMZN, PLTR, ANT) — not the old universe.
+names in crash_plan.json (SKHY, AMZN, PLTR, ANT) — not the old universe —
+plus `signals_also` (QQQ, added 2026-11-30: the Nasdaq-100 leg the owner
+crash-buys; signals only, no thesis check).
 
 The engine is the archived one, imported UNCHANGED (archive/homily_danny,
 homily_whale, homily_chips, homily_clone, homily_vol, homily_data): the
@@ -124,6 +126,8 @@ def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
             "converted at today's ratio" if fx else "")
     warm = (" · ⚠ under a year of history, trend reads not warmed up"
             if r["n"] < WARM_BARS else "")
+    if cfg.get("note"):
+        warm += f" · {esc(cfg['note'])}"
     return [f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
             f"  <i>{esc(note)}</i>",
             f"  <i>weekly {esc(s.weekly.circle)} · monthly "
