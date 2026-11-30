@@ -219,10 +219,25 @@ assert "📡 SIG" in full8 and full8.index("📡 SIG") < full8.index("not an edg
 _orig = sg.read_all
 sg.read_all = lambda sats, fetch=None: 1 / 0
 try:
-    assert "signals unavailable today (ZeroDivisionError)" in cb.signal_lines({"A": {}})[1]
+    top8, blk8 = cb.signal_lines({"A": {}})
+    assert top8 == [] and "signals unavailable today (ZeroDivisionError)" in blk8[1]
 finally:
     sg.read_all = _orig
-assert cb.signal_lines({}) == []
+assert cb.signal_lines({}) == ([], [])
+# 🚨 headline: event day + 2 sessions, then only in the block; sell rule flagged
+_rd = lambda ago, fx=None: {"sig": _sig(state="HOLD", last=260.0), "fx": fx,
+                            "brk": {"ago": ago, "date": D0, "level": 250.0}}
+s8 = {"AAA": {"name": "A & Co"}, "BBB": {"name": "B"}}
+a0 = sg.alerts(s8, {"AAA": _rd(0), "BBB": RuntimeError()})
+assert len(a0) == 1 and a0[0].startswith("🚨 <b>BEST SIGNAL: A &amp; Co ⤴ breakout+🐳</b> at the Thu 01 Jan close"), a0
+assert "closed above 250.00, now 260.00" in a0[0] and "sell rule" not in a0[0]
+assert "2 sessions ago, still fresh" in sg.alerts(s8, {"AAA": _rd(2)})[0]
+assert sg.alerts(s8, {"AAA": _rd(3)}) == [], "older than 3 sessions: block only"
+assert "above ≈25.00, now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
+assert "your own sell rule fired" in sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"})[0]
+assert sg.alerts(s8, {"AAA": {"young": 5, "tape": "AAA"}}) == []
+top = cb.render(datetime.date(2026, 12, 2), legs, plan, alert_lines=["🚨 X"]).split("\n")
+assert top[1] == "🚨 X", "headline sits directly under the title"
 nt8 = "\n".join(sg.line("QQQ", {"name": "Nasdaq-100", "note": "you buy <XNAS>"},
                         {"sig": _sig(state="HOLD"), "tape": "QQQ", "n": 900, "fx": None}))
 assert "you buy &lt;XNAS&gt;" in nt8, "per-name note printed, escaped"

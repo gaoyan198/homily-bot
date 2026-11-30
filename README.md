@@ -14,6 +14,9 @@ Every morning Monday–Saturday at 09:00 SGT (so every US trading day's close re
 the next morning), `crash_bot.py` sends one Telegram message (split into
 parts when it runs past Telegram's 4,096-character limit):
 
+- 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 on any signal name
+  in the last 3 sessions, the best-tested entry, so you can line up that month's buy.
+  It says so if that stock's own sell rule has fired.
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
 - 💰 **cash pile**: what should be waiting, per index, if you followed every sheet
 - 🧾 **debt countdown**: what's left to repay before 31 Dec 2026
