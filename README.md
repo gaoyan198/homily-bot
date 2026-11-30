@@ -14,7 +14,13 @@ Every morning Monday–Saturday at 09:00 SGT (so every US trading day's close re
 the next morning), `crash_bot.py` sends one Telegram message (split into
 parts when it runs past Telegram's 4,096-character limit):
 
-- 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 on any signal name (breakout only — the whale-dip tested no better than any day, SIGNAL_BACKTEST.md)
+- 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 on any signal name (breakout only — the whale-dip tested no better than any day, SIGNAL_BACKTEST.md).
+  Each alert says what to do (this month's planned buy if it isn't in yet, never extra
+  money, never wait; S&P/Nasdaq defer to the −10% rule; a fired sell rule blocks the
+  buy) and what to expect afterwards: base rates from 10 years of past breakouts
+  (`signal_expectations.json`, refreshed by `python3 signal_expectations.py`, e.g.
+  once a year): how often it dips first, typical and 1-in-10 worst dips, results
+  at 1 and 3 months, and what a dud looked like
   in the last 3 sessions, the best-tested entry, so you can line up that month's buy.
   It says so if that stock's own sell rule has fired.
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open

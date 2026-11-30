@@ -52,6 +52,7 @@ blocks the crash-meter message.
 """
 import datetime
 import html
+import json
 import os
 import re
 import sys
@@ -199,47 +200,97 @@ def block(sats, reads, today=None):
     return out
 
 
-def alerts(sats, reads, sell=frozenset(), today=None,
+EXPECT_FILE = os.path.join(HERE, "signal_expectations.json")
+
+
+def load_expectations(path=EXPECT_FILE):
+    """-> signal_expectations.json's dict, or None (the alert then prints
+    its actions without the 'what to expect' lines)."""
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _expect(g, level, dud=None):
+    """-> the 📈 lines from one expectations group (+ the dud group)."""
+    out = [f"  📈 <b>Expect</b> ({g['n']:,} past breakouts like this): within "
+           f"a week it dips below your buy price {g['dip5']}% of the time, and "
+           f"{g['retest10']}% fall back under {level} within 2 weeks — normal, "
+           "don't sell.",
+           f"  Next 3 months: worst dip typically {g['worst60_median']:+.0f}% "
+           f"(1 in 10: {g['worst60_p10']:+.0f}%). Result after 1 month: median "
+           f"{g['ret20']['median']:+.0f}%; after 3 months: median "
+           f"{g['ret60']['median']:+.0f}%, up {g['ret60']['up']}% of the time."]
+    if dud:
+        out.append(f"  If it turns out a dud (the 2021 hype stocks): 3-month "
+                   f"median {dud['ret60']['median']:+.0f}%, worst dip "
+                   f"typically {dud['worst60_median']:+.0f}% (1 in 10: "
+                   f"{dud['worst60_p10']:+.0f}%).")
+    return out
+
+
+def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
            esc=lambda x: html.escape(str(x), quote=False)):
-    """Pure. -> 🚨 headline lines for the TOP of the digest: one per name
-    whose ⤴ breakout+🐳 fired on the LATEST close, in the FIRST message
-    after that close (owner 2026-11-30: "only fire when the signal hits").
-    Every close is first reported the next calendar day (runs Mon–Sat
-    09:00 SGT; a Friday close lands Saturday), so the rule is: event on the
-    last bar AND dated the day before `today`. Monday re-reads Friday's bar
-    and stays quiet. A failed run loses that day's alert; the dated ⤴ note
-    in the 📡 block still shows it for 10 sessions. BREAKOUT ONLY
-    (owner 2026-11-30, after signal_backtest.py: breakout +1.6 / +4.6 pts
-    fwd60 vs any day, whale-dip +0.4 / −2.5 — an equal-weight alert was
-    shipped and reverted the same day; the whale-dip stays in the 📡
-    block as information).
-    `sell` = tickers whose own thesis sell rule has fired — the alert says
-    so instead of reading as a clean buy."""
+    """Pure. -> 🚨 lines for the TOP of the digest, one block per name whose
+    ⤴ breakout+🐳 fired on the LATEST close, in the FIRST message after that
+    close (owner 2026-11-30: "only fire when the signal hits"). Every close
+    is first reported the next calendar day (runs Mon–Sat 09:00 SGT; a
+    Friday close lands Saturday), so: event on the last bar AND dated the
+    day before `today` — Monday re-reads Friday's bar and stays quiet. A
+    failed run loses that day's alert; the dated ⤴ note in the 📡 block
+    still shows it for 10 sessions.
+
+    BREAKOUT ONLY (signal_backtest.py: breakout +1.6 / +4.6 pts fwd60 vs
+    any day, whale-dip +0.4 / −2.5; an equal-weight alert was shipped and
+    reverted the same day). Each alert carries (owner 2026-11-30) clear
+    ACTIONS — consistent with the tests: this month's planned buy if not
+    done yet, never extra money, never waiting (V4: waiting costs); index
+    names defer to the −10% rule; a fired thesis sell rule blocks the buy —
+    and WHAT TO EXPECT from signal_expectations.json (`exp`; base rates of
+    past breakouts: good stocks, duds, index). `sell` = tickers whose own
+    thesis sell rule has fired."""
     out = []
+    groups = (exp or {}).get("groups") or {}
+    session = ("Monday night's" if today is not None and today.weekday() == 5
+               else "tonight's")
     for tk, c in sats.items():
         r = reads.get(tk)
         if not isinstance(r, dict) or "sig" not in r:
             continue
+        b = r.get("brk")
+        if not (b and b["ago"] == 0 and
+                (today is None or (today - b["date"]).days <= 1)):
+            continue
         conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
         ap = "≈" if r.get("fx") else ""
-        what = []
-        b = r.get("brk")
-        if (b and b["ago"] == 0 and
-                (today is None or (today - b["date"]).days <= 1)):
-            what.append(f"⤴ breakout+🐳 at the {b['date']:%a %d %b} close "
-                        f"(closed above {ap}{_g(conv(b['level']))})")
-        if not what:
-            continue
+        level = f"{ap}{_g(conv(b['level']))}"
         nm = esc(c.get("name", tk))
-        ln = (f"🚨 <b>BEST SIGNAL: {nm}</b> — " + " + ".join(what)
-              + f", now {_g(conv(r['sig'].chips.last))}. A good day for "
-              f"this month's {nm} buy if it isn't in yet — but never hold "
-              "money back waiting for one (tested: waiting costs). Judge it "
-              "at ~3 months, not 1.")
-        if tk in sell:
-            ln += (" ⚠ <b>But your own sell rule fired</b> for this stock — "
-                   "decide the thesis first.")
-        out.append(ln)
+        out.append(f"🚨 <b>BEST SIGNAL: {nm} ⤴ breakout+🐳</b> at the "
+                   f"{b['date']:%a %d %b} close — closed above {level}, now "
+                   f"{_g(conv(r['sig'].chips.last))}")
+        if c.get("index"):
+            out.append(f"  👉 <b>Do:</b> nothing different — your −10% crash "
+                       f"rule decides {nm} buys (zone open: this month's money "
+                       "goes in as usual; closed: it stays in the cash pile). "
+                       "Take it as a good sign, not an order.")
+        elif tk in sell:
+            out.append(f"  ⛔ <b>Do:</b> don't buy yet — your own sell rule "
+                       f"fired for {nm}. Decide first whether you still own "
+                       "it; the chart can't answer that.")
+        else:
+            out.append(f"  👉 <b>Do:</b> if this month's {nm} buy isn't in yet, "
+                       f"buy your planned monthly amount in {session} US "
+                       "session. Already bought this month → nothing; no "
+                       "extra money (never tested). Don't wait for these "
+                       "next month either — waiting costs.")
+        g = groups.get("index" if c.get("index") else "good")
+        if g:
+            out += _expect(g, level, None if c.get("index") else groups.get("dud"))
+        out.append("  ⏳ Judge it at ~3 months, not 1 (no edge at 1 month)"
+                   + ("." if c.get("index") else
+                      "; sell only if your thesis breaks, never on a dip."))
     return out
 
 

@@ -287,7 +287,8 @@ def signal_lines(sats, today=None, scores=None):
         reads = signals.read_all(sats, today=today)
         sell = {tk for tk, st in ((scores or {}).get("stocks") or {}).items()
                 if thesis_check.score(st)["met"]}
-        return (signals.alerts(sats, reads, sell, today),
+        return (signals.alerts(sats, reads, sell, today,
+                               signals.load_expectations()),
                 signals.block(sats, reads, today))
     except Exception as e:                        # noqa: BLE001
         return [], ["", f"📡 signals unavailable today "

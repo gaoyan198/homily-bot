@@ -228,9 +228,44 @@ assert cb.signal_lines({}) == ([], [])
 _rd = lambda ago, fx=None: {"sig": _sig(state="HOLD", last=260.0), "fx": fx,
                             "brk": {"ago": ago, "date": D0, "level": 250.0}}
 s8 = {"AAA": {"name": "A & Co"}, "BBB": {"name": "B"}}
-a0 = sg.alerts(s8, {"AAA": _rd(0), "BBB": RuntimeError()})
-assert len(a0) == 1 and a0[0].startswith("🚨 <b>BEST SIGNAL: A &amp; Co</b> — ⤴ breakout+🐳 at the Thu 01 Jan close"), a0
-assert "(closed above 250.00), now 260.00" in a0[0] and "sell rule" not in a0[0]
+EXP = {"groups": {g: {"n": 1234, "dip5": 72, "retest10": 64, "worst60_median": w,
+                     "worst60_p10": p10, "ret5": {"median": 0.8, "up": 55},
+                     "ret20": {"median": 2.2, "up": 57},
+                     "ret60": {"median": m60, "up": 63}}
+                 for g, w, p10, m60 in (("good", -9.9, -31.2, 8.7),
+                                        ("dud", -15.7, -45.8, 0.9),
+                                        ("index", -5.2, -17.7, 7.5))}}
+a0 = sg.alerts(s8, {"AAA": _rd(0), "BBB": RuntimeError()}, exp=EXP)
+j0 = "\n".join(a0)
+assert a0[0] == ("🚨 <b>BEST SIGNAL: A &amp; Co ⤴ breakout+🐳</b> at the Thu 01 Jan "
+                 "close — closed above 250.00, now 260.00"), a0[0]
+assert j0.count("🚨") == 1 and "B</b>" not in j0, "one block per firing name"
+# clear actions: this month's planned buy if not in, never extra, never wait
+assert "👉 <b>Do:</b> if this month's A &amp; Co buy isn't in yet" in j0
+assert "no extra money" in j0 and "waiting costs" in j0 and "tonight's US session" in j0
+# what to expect: dips are normal; good-stock and dud base rates; 3 months
+assert "1,234 past breakouts" in j0 and "dips below your buy price 72%" in j0
+assert "64% fall back under 250.00 within 2 weeks — normal, don't sell" in j0
+assert "worst dip typically -10% (1 in 10: -31%)" in j0 and "median +9%, up 63%" in j0
+assert "If it turns out a dud" in j0 and "median +1%" in j0 and "(1 in 10: -46%)" in j0
+assert "Judge it at ~3 months" in j0 and "never on a dip" in j0
+# a Friday close reported Saturday -> Monday night's session
+sat = datetime.date(2026, 12, 5)
+assert "Monday night's US session" in "\n".join(sg.alerts(
+    s8, {"AAA": dict(_rd(0), brk={"ago": 0, "date": sat - datetime.timedelta(days=1),
+                                  "level": 250.0})}, today=sat, exp=EXP))
+# index names defer to the -10% rule; index base rates, no dud line
+ji = "\n".join(sg.alerts({"QQQ": {"name": "Nasdaq-100", "index": True}},
+                         {"QQQ": _rd(0)}, exp=EXP))
+assert "crash rule decides Nasdaq-100 buys" in ji and "planned monthly" not in ji
+assert "worst dip typically -5%" in ji and "dud" not in ji
+# a fired thesis sell rule blocks the buy
+js = "\n".join(sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"}, exp=EXP))
+assert "⛔ <b>Do:</b> don't buy yet — your own sell rule fired" in js and "👉" not in js
+# no expectations file -> actions still print, no 📈 line
+jn = "\n".join(sg.alerts(s8, {"AAA": _rd(0)}))
+assert "👉" in jn and "📈" not in jn
+assert sg.load_expectations("/nonexistent.json") is None
 # breakout ONLY (signal_backtest.py): a whale-dip never raises the alert
 assert sg.alerts(s8, {"AAA": dict(_rd(9), wd={"ago": 0, "date": D0, "zone": None})}) == []
 assert "whale_dips" not in dir(sg), "whale-dip alert path removed"
@@ -238,7 +273,7 @@ assert "whale_dips" not in dir(sg), "whale-dip alert path removed"
 # fire when the signal hits"): next day yes; Monday re-reading Friday no
 assert sg.alerts(s8, {"AAA": _rd(1)}) == [], "a day-old breakout: block only"
 d1 = D0 + datetime.timedelta(days=1)
-assert len(sg.alerts(s8, {"AAA": _rd(0)}, today=d1)) == 1, "first message after the close"
+assert sg.alerts(s8, {"AAA": _rd(0)}, today=d1)[0].startswith("🚨"), "first message after the close"
 assert sg.alerts(s8, {"AAA": _rd(0)}, today=D0 + datetime.timedelta(days=3)) == [], \
     "Fri close: Sat fires, Mon (same bar, 3 days on) stays quiet"
 # unfinished bars: a bar dated the run day (Korea at 09:00 SGT) is dropped
@@ -248,8 +283,7 @@ r_kr = sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr, today=td)
 assert r_kr["n"] == 399 and r_kr["sig"].chips.last == kr[-2][4], "partial session dropped"
 assert sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr,
                today=td + datetime.timedelta(days=1))["n"] == 400, "closed bars kept"
-assert "above ≈25.00), now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
-assert "your own sell rule fired" in sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"})[0]
+assert "closed above ≈25.00, now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
 assert sg.alerts(s8, {"AAA": {"young": 5, "tape": "AAA"}}) == []
 top = cb.render(datetime.date(2026, 12, 2), legs, plan, alert_lines=["🚨 X"]).split("\n")
 assert top[1] == "🚨 X", "headline sits directly under the title"
