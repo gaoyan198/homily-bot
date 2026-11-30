@@ -13,7 +13,7 @@ What it does (owner's rule, 2026-11-26):
     invested on arrival until the index closes at a new all-time high.
   * Never with borrowed money.
 
-What it prints (one short Telegram message each weekday):
+What it prints (each morning Mon–Sat, 09:00 SGT — every US close):
   🎯 deal meter  — how far each index is from its peak, zone ON/OFF
   💰 cash pile   — what should be waiting, per leg, if the sheet was followed
   🧾 debt        — countdown to debt-free (crash_plan.json "debt")
@@ -362,7 +362,10 @@ def main(today=None):
             sat_prices[tk] = fetch(c.get("yahoo", tk), tries=2, min_bars=1)
         except Exception:                         # noqa: BLE001
             sat_prices[tk] = None
-    sig_lines = signal_lines(plan.get("satellite") or {}, today)
+    # satellites + index legs the owner also wants read (crash_plan.json
+    # "signals_also": QQQ) — info beside the −10% rule, never instead of it
+    sig_lines = signal_lines({**(plan.get("satellite") or {}),
+                              **(plan.get("signals_also") or {})}, today)
     if errors:
         msg = ("⚠️ <b>CRASH METER FAILED TODAY</b> — price data unavailable: "
                + html.escape("; ".join(errors), quote=False)

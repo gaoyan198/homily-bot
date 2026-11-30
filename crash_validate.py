@@ -223,6 +223,9 @@ try:
 finally:
     sg.read_all = _orig
 assert cb.signal_lines({}) == []
+nt8 = "\n".join(sg.line("QQQ", {"name": "Nasdaq-100", "note": "you buy <XNAS>"},
+                        {"sig": _sig(state="HOLD"), "tape": "QQQ", "n": 900, "fx": None}))
+assert "you buy &lt;XNAS&gt;" in nt8, "per-name note printed, escaped"
 print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
 
 # [9] Telegram split: the full message runs past 4096 chars now; parts

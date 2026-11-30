@@ -10,7 +10,8 @@ Since 2026-11-26 this repo runs one simple rule for new money:
    that is invested on arrival until the index makes a new all-time high.
 4. **Never with borrowed money.**
 
-Every weekday at 09:00 SGT, `crash_bot.py` sends one Telegram message (split into
+Every morning Monday–Saturday at 09:00 SGT (so every US trading day's close reaches you
+the next morning), `crash_bot.py` sends one Telegram message (split into
 parts when it runs past Telegram's 4,096-character limit):
 
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
@@ -29,7 +30,9 @@ parts when it runs past Telegram's 4,096-character limit):
   Danny-bot states (⭐ ACCUMULATE · 🟢 HOLD · 🟡 PULLBACK · 🔵 BOTTOMING · ⚪ CAUTION),
   the add zone, and the 🐳 whale-accumulation footprint, for the satellite stocks
   only. The engine is the archived one, unchanged. SK hynix reads off its Korean
-  listing (000660.KS) because the US ADR only started trading in July 2026; Anthropic
+  listing (000660.KS) because the US ADR only started trading in July 2026. QQQ (the
+  Nasdaq-100 you crash-buy) gets the signals too, via `signals_also`, with no thesis
+  check; the −10% rule still decides its buys. Anthropic
   shows "too new" until it has 75 trading days (~March 2027). Information, not orders:
   the old tests never found these beating buying on a schedule.
 - 🛒 **today's orders**: on the first weekday of the month, and for a week after a zone opens

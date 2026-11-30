@@ -2,7 +2,8 @@ name: crash-daily
 
 on:
   schedule:
-    - cron: '0 1 * * 1-5'      # 01:00 UTC = 09:00 SGT, Mon–Fri (after the US close)
+    - cron: '0 1 * * 1-6'      # 01:00 UTC = 09:00 SGT, Mon–Sat: every US close
+                                # (Sat carries Friday's; Sunday has no new bar)
   workflow_dispatch: {}         # manual "Run workflow" button
 
 permissions:
