@@ -153,7 +153,23 @@ assert tc.line_for("ZZZ", ok7, d7) is None and tc.line_for("AAA", None, d7) is N
 blk7 = "\n".join(cb.satellite_block({"AAA": {"name": "A", "thesis": ["t1"]}},
                                     {}, scores=ok7, today=d7))
 assert "🟢 HOLD" in blk7
-print("[7] thesis check: bull+bear scored in code, verdict rules, strict verify  PASS")
+# weekly sell-rule check: newer weekly rows replace the monthly `breaks`
+w7 = {"checked": "2026-12-06", "stocks": {"AAA": [_row("b1", triggered=True)]}}
+assert tc.verify_watch(w7, pl7) == [], tc.verify_watch(w7, pl7)
+assert tc.sell_task(pl7) == {"AAA": {"name": "AAA", "breaks_if": ["b1"]}}
+m7 = tc.merge_watch(ok7, w7)
+assert "🚨 SELL" in tc.score(m7["stocks"]["AAA"])["verdict"], "weekly fire reaches the verdict"
+assert ok7["stocks"]["AAA"]["breaks"][0]["triggered"] is False, "inputs not mutated"
+assert "sell rule re-checked 06 Dec" in tc.line_for("AAA", m7, d7)
+assert tc.merge_watch(ok7, dict(w7, checked="2026-11-01")) is ok7, "older weekly ignored"
+assert tc.merge_watch(ok7, None) is ok7 and tc.merge_watch(None, w7) is None
+assert tc.merge_watch(ok7, {"checked": "junk"}) is ok7
+bad = {"checked": "2026-12-06", "stocks": {"AAA": [_row("b1 (reworded)", triggered=False)]}}
+assert any("exactly" in p for p in tc.verify_watch(bad, pl7))
+bad = {"checked": "2026-12-06", "stocks": {"AAA": [_row("b1", triggered="no")]}}
+assert any("true/false" in p for p in tc.verify_watch(bad, pl7))
+assert any("missing" in p for p in tc.verify_watch({"checked": "2026-12-06", "stocks": {}}, pl7))
+print("[7] thesis check: bull+bear scored in code, verdict rules, strict verify, weekly sell merge  PASS")
 
 # [8] signals (reinstated 2026-11-30): Danny + 🐳 reads on the satellite
 # names only — too-new names say so, a twin tape converts every price
