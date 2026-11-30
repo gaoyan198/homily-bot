@@ -25,6 +25,15 @@ States (as before):  ⭐ ACCUMULATE  at the chip-support shelf, trend intact
                      🐳 WHALE-DIP   ⚪ + 🐳 + price at the shelf — the one
                                     ⚪ add the old system allowed, ≤2% of
                                     account
+                     ⤴ BREAKOUT+🐳  first close above the nearest overhead
+                                    chip shelf with 🐳 in the last 10
+                                    sessions (archive/homily_breakout.py,
+                                    added back 2026-11-30) — the best-
+                                    tested entry: 60d +14.6% vs +13.4% any
+                                    day, +5.6% vs +4.1% on the 2021 wrecks,
+                                    shallower drawdowns; NO edge at 20d
+                                    (§23). Shown on the day and for the
+                                    BRK_LOOK sessions after, dated.
 
 Tape: a name can read its signals off a longer-listed twin
 (`signal_tape` in crash_plan.json). SKHY (US ADR, listed 2026-07-10) reads
@@ -51,12 +60,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "archive"))   # append: root names win
 
 from homily_danny import danny_signal               # noqa: E402
+import homily_breakout                              # noqa: E402
 from homily_data import fetch_daily                 # noqa: E402
 
 MIN_BARS = 75        # whale_read needs DIP_WIN 60 + SHELF_LOOK 10 + 5
 WARM_BARS = 250      # under ~1 year: monthly trend not warmed (old MIN_HISTORY)
 ICON = {"ACCUMULATE": "⭐", "HOLD": "🟢", "PULLBACK": "🟡",
         "BOTTOMING": "🔵", "CAUTION": "⚪"}
+BRK_LOOK = 10        # also show a ⤴ from the last 10 sessions (dated)
 _BAND = re.compile(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)")
 
 
@@ -80,7 +91,22 @@ def read(tk, cfg, fetch=fetch_daily):
         lb = fetch(listing, rng="1y")
         fx = lb[-1][4] / bars[-1][4]
     return {"sig": danny_signal(tk, bars), "tape": tape, "n": len(bars),
-            "fx": fx}
+            "fx": fx, "brk": breakouts(bars)}
+
+
+def breakouts(bars, look=BRK_LOOK):
+    """-> most recent ⤴ event in the last `look` sessions as
+    {"ago": sessions back (0 = today), "date", "level": the shelf it closed
+    above}, or None. Never raises (a failure = no tag)."""
+    try:
+        for k in range(look):
+            pre = bars[:len(bars) - k]
+            if homily_breakout.breakout_today(pre):
+                return {"ago": k, "date": pre[-1][0],
+                        "level": homily_breakout._r0(pre[:-1])}
+    except Exception:                             # noqa: BLE001
+        pass
+    return None
 
 
 def _g(x):
@@ -128,6 +154,14 @@ def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
             if r["n"] < WARM_BARS else "")
     if cfg.get("note"):
         warm += f" · {esc(cfg['note'])}"
+    b = r.get("brk")
+    if b:
+        lvl = f"{'≈' if fx else ''}{_g(conv(b['level']))}"
+        parts.append(f"⤴ <b>BREAKOUT+🐳 at the last close</b> "
+                     f"({b['date']:%a %d %b}, closed above {lvl})"
+                     if b["ago"] == 0 else
+                     f"⤴ breakout+🐳 on {b['date']:%d %b} ({b['ago']} "
+                     f"session{'s' if b['ago'] > 1 else ''} ago, above {lvl})")
     return [f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
             f"  <i>{esc(note)}</i>",
             f"  <i>weekly {esc(s.weekly.circle)} · monthly "
@@ -143,9 +177,12 @@ def block(sats, reads, today=None):
     out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
     for tk, c in sats.items():
         out += line(tk, c, reads.get(tk), today=today)
-    out.append("<i>old tests: these never beat buying on a schedule; the 🐳 "
-               "dip edge was small (+1.4 pts over 60 days) and gave no "
-               "warning of news</i>")
+    out.append("<i>best-tested entry: ⤴ breakout+🐳 (+1.2 pts over 3 months, "
+               "+1.5 on the 2021 crashers, smaller drops; none at 1 month), "
+               "then 🐳 whale-dip (+1.4 pts); ⭐ alone and "
+               "support without 🐳 did no better than any day. None beat "
+               "buying on a schedule over 10 years — let them pick the day, "
+               "never whether</i>")
     return out
 
 
