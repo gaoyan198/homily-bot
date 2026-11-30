@@ -47,3 +47,20 @@ next day's close (the morning after the alert).
 No dividends (same for every arm). The old list is hindsight-biased; the 2021
 hype list is the honest control. Day-rows cluster (episodes printed). Your four
 names are an anecdote. Anthropic has too little history to test.
+
+## Follow-up V4 — breakout only vs buying on a fixed or random day (2026-11-30)
+
+Pre-registered separately (5bd2fab) after the owner switched the alert to
+breakout-only. Question: does waiting for a ⤴ breakout+🐳 inside each month beat
+buying on the 1st, or on a random day of the month?
+
+| | buy on the 1st | random day | wait for breakout (else month-end) | breakout came in |
+|---|---|---|---|---|
+| old list (36) | 3.993 | 3.956 | 3.938 (−1.39% / −0.46%) | 42% of months |
+| 2021 hype (22) | 1.082 | 1.082 | 1.080 (−0.20% / −0.18%) | 24% of months |
+| yours (4) | 5.462 | 5.426 | 5.415 (−0.87% / −0.20%) | 39% of months |
+
+**Verdict V4: waiting for a breakout COSTS.** The breakout day itself is a better
+entry than an average day (V1 table), but it arrives in only a quarter to under half
+of months; in the rest the money sits until month-end, and that waiting gives back
+more than the good days earn. As a monthly buying rule, plain DCA wins, narrowly.

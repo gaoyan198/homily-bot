@@ -217,7 +217,7 @@ assert isinstance(sg.read_all({"Z": {}}, _boom)["Z"], OSError), "read_all never 
 full8 = cb.render(datetime.date(2026, 12, 2), legs, plan, sig_lines=["", "📡 SIG"])
 assert "📡 SIG" in full8 and full8.index("📡 SIG") < full8.index("not an edge")
 _orig = sg.read_all
-sg.read_all = lambda sats, fetch=None: 1 / 0
+sg.read_all = lambda sats, fetch=None, today=None: 1 / 0
 try:
     top8, blk8 = cb.signal_lines({"A": {}})
     assert top8 == [] and "signals unavailable today (ZeroDivisionError)" in blk8[1]
@@ -234,8 +234,20 @@ assert "(closed above 250.00), now 260.00" in a0[0] and "sell rule" not in a0[0]
 # breakout ONLY (signal_backtest.py): a whale-dip never raises the alert
 assert sg.alerts(s8, {"AAA": dict(_rd(9), wd={"ago": 0, "date": D0, "zone": None})}) == []
 assert "whale_dips" not in dir(sg), "whale-dip alert path removed"
-assert "on Thu 01 Jan, 2 sessions ago" in sg.alerts(s8, {"AAA": _rd(2)})[0]
-assert sg.alerts(s8, {"AAA": _rd(3)}) == [], "older than 3 sessions: block only"
+# fires ONLY in the first message after the close that hit (owner: "only
+# fire when the signal hits"): next day yes; Monday re-reading Friday no
+assert sg.alerts(s8, {"AAA": _rd(1)}) == [], "a day-old breakout: block only"
+d1 = D0 + datetime.timedelta(days=1)
+assert len(sg.alerts(s8, {"AAA": _rd(0)}, today=d1)) == 1, "first message after the close"
+assert sg.alerts(s8, {"AAA": _rd(0)}, today=D0 + datetime.timedelta(days=3)) == [], \
+    "Fri close: Sat fires, Mon (same bar, 3 days on) stays quiet"
+# unfinished bars: a bar dated the run day (Korea at 09:00 SGT) is dropped
+kr = _bars(400, 1000.0)
+td = kr[-1][0]
+r_kr = sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr, today=td)
+assert r_kr["n"] == 399 and r_kr["sig"].chips.last == kr[-2][4], "partial session dropped"
+assert sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr,
+               today=td + datetime.timedelta(days=1))["n"] == 400, "closed bars kept"
 assert "above ≈25.00), now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
 assert "your own sell rule fired" in sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"})[0]
 assert sg.alerts(s8, {"AAA": {"young": 5, "tape": "AAA"}}) == []

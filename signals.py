@@ -68,7 +68,6 @@ WARM_BARS = 250      # under ~1 year: monthly trend not warmed (old MIN_HISTORY)
 ICON = {"ACCUMULATE": "⭐", "HOLD": "🟢", "PULLBACK": "🟡",
         "BOTTOMING": "🔵", "CAUTION": "⚪"}
 BRK_LOOK = 10        # also show a ⤴ from the last 10 sessions (dated)
-ALERT_LOOK = 3       # 🚨 headline for the event day + 2 sessions after
 _BAND = re.compile(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)")
 
 
@@ -79,17 +78,29 @@ def whale_dip(s):
                 and s.chips.last <= s.add_zone[1])
 
 
-def read(tk, cfg, fetch=fetch_daily):
+def _closed(bars, today):
+    """Drop a bar dated `today` (Singapore date) or later: at 09:00 SGT the
+    Korean market has been open an hour, so its last bar is a half-finished
+    session. A US bar is always dated the previous US day, so US names are
+    never touched."""
+    if today is not None:
+        while bars and bars[-1][0] >= today:
+            bars = bars[:-1]
+    return bars
+
+
+def read(tk, cfg, fetch=fetch_daily, today=None):
     """-> {"sig", "tape", "n", "fx"} or {"young": n_bars, "tape"}.
-    fx = listing price / tape price (None when the tape IS the listing)."""
+    fx = listing price / tape price (None when the tape IS the listing).
+    `today` = run date (SGT): bars dated today or later are unfinished."""
     listing = cfg.get("yahoo", tk)
     tape = cfg.get("signal_tape") or listing
-    bars = fetch(tape, rng="5y")
+    bars = _closed(fetch(tape, rng="5y"), today)
     if len(bars) < MIN_BARS:
         return {"young": len(bars), "tape": tape}
     fx = None
     if tape != listing:
-        lb = fetch(listing, rng="1y")
+        lb = _closed(fetch(listing, rng="1y"), today)
         fx = lb[-1][4] / bars[-1][4]
     sig = danny_signal(tk, bars)
     return {"sig": sig, "tape": tape, "n": len(bars), "fx": fx,
@@ -188,10 +199,16 @@ def block(sats, reads, today=None):
     return out
 
 
-def alerts(sats, reads, sell=frozenset(), look=ALERT_LOOK,
+def alerts(sats, reads, sell=frozenset(), today=None,
            esc=lambda x: html.escape(str(x), quote=False)):
     """Pure. -> 🚨 headline lines for the TOP of the digest: one per name
-    whose ⤴ breakout+🐳 fired within `look` sessions. BREAKOUT ONLY
+    whose ⤴ breakout+🐳 fired on the LATEST close, in the FIRST message
+    after that close (owner 2026-11-30: "only fire when the signal hits").
+    Every close is first reported the next calendar day (runs Mon–Sat
+    09:00 SGT; a Friday close lands Saturday), so the rule is: event on the
+    last bar AND dated the day before `today`. Monday re-reads Friday's bar
+    and stays quiet. A failed run loses that day's alert; the dated ⤴ note
+    in the 📡 block still shows it for 10 sessions. BREAKOUT ONLY
     (owner 2026-11-30, after signal_backtest.py: breakout +1.6 / +4.6 pts
     fwd60 vs any day, whale-dip +0.4 / −2.5 — an equal-weight alert was
     shipped and reverted the same day; the whale-dip stays in the 📡
@@ -207,9 +224,10 @@ def alerts(sats, reads, sell=frozenset(), look=ALERT_LOOK,
         ap = "≈" if r.get("fx") else ""
         what = []
         b = r.get("brk")
-        if b and b["ago"] < look:
-            what.append(f"⤴ breakout+🐳 {_when(b)} (closed above "
-                        f"{ap}{_g(conv(b['level']))})")
+        if (b and b["ago"] == 0 and
+                (today is None or (today - b["date"]).days <= 1)):
+            what.append(f"⤴ breakout+🐳 at the {b['date']:%a %d %b} close "
+                        f"(closed above {ap}{_g(conv(b['level']))})")
         if not what:
             continue
         nm = esc(c.get("name", tk))
@@ -225,18 +243,12 @@ def alerts(sats, reads, sell=frozenset(), look=ALERT_LOOK,
     return out
 
 
-def _when(e):
-    return (f"at the {e['date']:%a %d %b} close" if e["ago"] == 0 else
-            f"on {e['date']:%a %d %b}, {e['ago']} session"
-            f"{'s' if e['ago'] > 1 else ''} ago")
-
-
-def read_all(sats, fetch=fetch_daily):
+def read_all(sats, fetch=fetch_daily, today=None):
     """-> {tk: read() | Exception}; never raises."""
     out = {}
     for tk, c in sats.items():
         try:
-            out[tk] = read(tk, c, fetch)
+            out[tk] = read(tk, c, fetch, today)
         except Exception as e:                    # noqa: BLE001 - fail-soft
             out[tk] = e
     return out
