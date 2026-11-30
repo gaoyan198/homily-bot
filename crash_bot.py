@@ -13,7 +13,7 @@ What it does (owner's rule, 2026-11-26):
     invested on arrival until the index closes at a new all-time high.
   * Never with borrowed money.
 
-What it prints (each morning Mon–Sat, 09:00 SGT — every US close):
+What it prints (each morning Mon–Sat, ~08:41 SGT — every US close):
   🎯 deal meter  — how far each index is from its peak, zone ON/OFF
   💰 cash pile   — what should be waiting, per leg, if the sheet was followed
   🧾 debt        — countdown to debt-free (crash_plan.json "debt")

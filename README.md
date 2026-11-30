@@ -10,7 +10,7 @@ Since 2026-11-26 this repo runs one simple rule for new money:
    that is invested on arrival until the index makes a new all-time high.
 4. **Never with borrowed money.**
 
-Every morning Monday–Saturday at 09:00 SGT (so every US trading day's close reaches you
+Every morning Monday–Saturday at ~08:41 SGT (GitHub may run it late; so every US trading day's close reaches you
 the next morning), `crash_bot.py` sends one Telegram message (split into
 parts when it runs past Telegram's 4,096-character limit):
 

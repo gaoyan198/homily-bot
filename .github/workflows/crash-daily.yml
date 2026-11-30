@@ -2,7 +2,7 @@ name: crash-daily
 
 on:
   schedule:
-    - cron: '0 1 * * 1-6'      # 01:00 UTC = 09:00 SGT, Mon–Sat: every US close
+    - cron: '41 0 * * 1-6'     # 00:41 UTC = 08:41 SGT, Mon–Sat: every US close. Off the top of the hour: GitHub delayed the 01:00 run 8h on 27 Nov and dropped it on 30 Nov
                                 # (Sat carries Friday's; Sunday has no new bar)
   workflow_dispatch: {}         # manual "Run workflow" button
 
