@@ -172,7 +172,7 @@ def _sig(state="CAUTION", whale=True, last=100.0, zone=(97.0, 103.0),
 c8 = {"name": "A & Co"}
 l8 = "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA", "n": 900, "fx": None}))
 assert l8.startswith("⚪ <b>A &amp; Co</b> CAUTION · 100.00 · add zone 97.00–103.00"), l8
-assert "🐳 absorb+shelf → 🐳 WHALE-DIP (a best-signal day)" in l8, "⚪ + 🐳 at the shelf"
+assert "🐳 absorb+shelf → 🐳 whale-dip (info: tested no better than any day)" in l8, "⚪ + 🐳 at the shelf"
 assert "below 120-130" in l8 and "not warmed" not in l8
 l8b = "\n".join(sg.line("AAA", c8, {"sig": _sig(last=110.0), "tape": "AAA",
                                     "n": 900, "fx": None}))
@@ -192,7 +192,7 @@ assert "unavailable" in sg.line("X", c8, None)[0]
 assert "not warmed" in "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA",
                                                      "n": 120, "fx": None}))
 b8 = sg.block({"AAA": c8, "BBB": {"name": "B"}}, {"AAA": {"young": 3, "tape": "AAA"}})
-assert "DANNY + WHALE SIGNALS" in b8[1] and "weighted equally" in b8[-1] and "None beat" in b8[-1]
+assert "DANNY + WHALE SIGNALS" in b8[1] and "only the breakout raises" in b8[-1] and "None beat" in b8[-1]
 assert any("B</b> — signal unavailable" in x for x in b8), "missing read = unavailable"
 assert sg.block({}, {}) == []
 # read(): real engine on synthetic bars (offline); a twin tape sets fx
@@ -231,21 +231,9 @@ s8 = {"AAA": {"name": "A & Co"}, "BBB": {"name": "B"}}
 a0 = sg.alerts(s8, {"AAA": _rd(0), "BBB": RuntimeError()})
 assert len(a0) == 1 and a0[0].startswith("🚨 <b>BEST SIGNAL: A &amp; Co</b> — ⤴ breakout+🐳 at the Thu 01 Jan close"), a0
 assert "(closed above 250.00), now 260.00" in a0[0] and "sell rule" not in a0[0]
-# equal weight: a whale-dip alone fires the same headline; both = one line
-_wd = lambda ago: dict(_rd(9), wd={"ago": ago, "date": D0, "zone": (240.0, 255.0)})
-aw = sg.alerts(s8, {"AAA": _wd(1)})
-assert len(aw) == 1 and "BEST SIGNAL: A &amp; Co</b> — 🐳 whale-dip on Thu 01 Jan, 1 session ago (at support" in aw[0], aw
-assert "at support 240.00–255.00" in aw[0] and "⤴" not in aw[0], "old breakout (9 ago) not in the alert"
-assert sg.alerts(s8, {"AAA": _wd(3)}) == []
-both = sg.alerts(s8, {"AAA": dict(_rd(0), wd={"ago": 0, "date": D0, "zone": None})})
-assert len(both) == 1 and "⤴ breakout+🐳" in both[0] and " + 🐳 whale-dip" in both[0]
-# whale_dips(): finds the most recent ⚪+🐳+shelf day within 3 sessions
-_seq = {398: _sig(), 400: _sig(state="HOLD")}
-fsig = lambda tk, pre: _seq.get(len(pre), _sig(whale=False))
-wq = sg.whale_dips("T", tapes["TAPE"], signal=fsig)
-assert wq["ago"] == 2 and wq["zone"] == (97.0, 103.0), wq
-assert sg.whale_dips("T", tapes["TAPE"][:397], signal=fsig) is None
-assert sg.whale_dips("T", tapes["TAPE"], signal=lambda *a: 1 / 0) is None, "never raises"
+# breakout ONLY (signal_backtest.py): a whale-dip never raises the alert
+assert sg.alerts(s8, {"AAA": dict(_rd(9), wd={"ago": 0, "date": D0, "zone": None})}) == []
+assert "whale_dips" not in dir(sg), "whale-dip alert path removed"
 assert "on Thu 01 Jan, 2 sessions ago" in sg.alerts(s8, {"AAA": _rd(2)})[0]
 assert sg.alerts(s8, {"AAA": _rd(3)}) == [], "older than 3 sessions: block only"
 assert "above ≈25.00), now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
