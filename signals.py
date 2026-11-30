@@ -68,6 +68,7 @@ WARM_BARS = 250      # under ~1 year: monthly trend not warmed (old MIN_HISTORY)
 ICON = {"ACCUMULATE": "⭐", "HOLD": "🟢", "PULLBACK": "🟡",
         "BOTTOMING": "🔵", "CAUTION": "⚪"}
 BRK_LOOK = 10        # also show a ⤴ from the last 10 sessions (dated)
+ALERT_LOOK = 3       # 🚨 headline for the event day + 2 sessions after
 _BAND = re.compile(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)")
 
 
@@ -183,6 +184,36 @@ def block(sats, reads, today=None):
                "support without 🐳 did no better than any day. None beat "
                "buying on a schedule over 10 years — let them pick the day, "
                "never whether</i>")
+    return out
+
+
+def alerts(sats, reads, sell=frozenset(), look=ALERT_LOOK,
+           esc=lambda x: html.escape(str(x), quote=False)):
+    """Pure. -> 🚨 headline lines for the TOP of the digest: one per name
+    whose ⤴ breakout+🐳 fired within `look` sessions (owner 2026-11-30:
+    "indicate when the best signal fires so I can prepare to buy").
+    `sell` = tickers whose own thesis sell rule has fired — the alert says
+    so instead of reading as a clean buy."""
+    out = []
+    for tk, c in sats.items():
+        r = reads.get(tk)
+        b = r.get("brk") if isinstance(r, dict) else None
+        if not b or b["ago"] >= look:
+            continue
+        conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
+        ap = "≈" if r.get("fx") else ""
+        when = (f"at the {b['date']:%a %d %b} close" if b["ago"] == 0 else
+                f"on {b['date']:%a %d %b} ({b['ago']} session"
+                f"{'s' if b['ago'] > 1 else ''} ago, still fresh)")
+        ln = (f"🚨 <b>BEST SIGNAL: {esc(c.get('name', tk))} ⤴ breakout+🐳</b> "
+              f"{when} — closed above {ap}{_g(conv(b['level']))}, now "
+              f"{_g(conv(r['sig'].chips.last))}. If {esc(c.get('name', tk))} "
+              "money goes in this month, this is the day to use; judge it at "
+              "~3 months, not 1.")
+        if tk in sell:
+            ln += (" ⚠ <b>But your own sell rule fired</b> for this stock — "
+                   "decide the thesis first.")
+        out.append(ln)
     return out
 
 

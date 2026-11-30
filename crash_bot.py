@@ -180,11 +180,13 @@ def debt_line(debt, today):
 
 
 # -------------------------------------------------------------- render ----
-def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None):
+def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
+           alert_lines=None):
     """Pure. `legs` = [(sym, name, fund, meter_dict, pile_dict|None)];
     `sat_prices` = {ticker: series|None} for the satellite thesis block."""
     e = lambda x: html.escape(str(x), quote=False)
     lines = [f"🎯 <b>CRASH METER — {today:%a %d %b %Y}</b>"]
+    lines += alert_lines or []          # 🚨 best signal fired: first thing seen
     for sym, name, fund, m, _ in legs:
         dd = m["dd"] * 100
         bar = "🟩" if m["on"] else "⬜"
@@ -273,18 +275,23 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
     return out
 
 
-def signal_lines(sats, today=None):
-    """-> the 📡 block, or one warning line; never raises."""
+def signal_lines(sats, today=None, scores=None):
+    """-> (🚨 headline lines for the top, the 📡 block). Never raises: a
+    failure is one warning line in the block and no headline."""
     if not sats:
-        return []
+        return [], []
     if signals is None:
-        return ["", f"📡 signals unavailable today (engine import failed: "
-                f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"]
+        return [], ["", f"📡 signals unavailable today (engine import failed: "
+                    f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"]
     try:
-        return signals.block(sats, signals.read_all(sats), today)
+        reads = signals.read_all(sats)
+        sell = {tk for tk, st in ((scores or {}).get("stocks") or {}).items()
+                if thesis_check.score(st)["met"]}
+        return (signals.alerts(sats, reads, sell),
+                signals.block(sats, reads, today))
     except Exception as e:                        # noqa: BLE001
-        return ["", f"📡 signals unavailable today "
-                f"({html.escape(type(e).__name__, quote=False)})"]
+        return [], ["", f"📡 signals unavailable today "
+                    f"({html.escape(type(e).__name__, quote=False)})"]
 
 
 def load_plan(path=PLAN_FILE):
@@ -364,19 +371,20 @@ def main(today=None):
             sat_prices[tk] = None
     # satellites + index legs the owner also wants read (crash_plan.json
     # "signals_also": QQQ) — info beside the −10% rule, never instead of it
-    sig_lines = signal_lines({**(plan.get("satellite") or {}),
-                              **(plan.get("signals_also") or {})}, today)
+    scores = thesis_check.load_scores()
+    alert_lines, sig_lines = signal_lines(
+        {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
+        today, scores)
     if errors:
         msg = ("⚠️ <b>CRASH METER FAILED TODAY</b> — price data unavailable: "
                + html.escape("; ".join(errors), quote=False)
                + "\nCheck the S&P/Nasdaq yourself before any buy.")
         if legs:
-            msg += "\n\n" + render(today, legs, plan, sat_prices,
-                                     thesis_check.load_scores(), sig_lines)
+            msg += "\n\n" + render(today, legs, plan, sat_prices, scores,
+                                     sig_lines, alert_lines)
         send(msg)
         raise SystemExit(1)
-    send(render(today, legs, plan, sat_prices, thesis_check.load_scores(),
-                sig_lines))
+    send(render(today, legs, plan, sat_prices, scores, sig_lines, alert_lines))
 
 
 if __name__ == "__main__":
