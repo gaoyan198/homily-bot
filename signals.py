@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""
+Danny + whale signals for the satellite names — reinstated 2026-11-30.
+=====================================================================
+
+Owner's call (2026-11-30): bring back the original Danny-bot states and
+the 🐳 whale-accumulation read, but ONLY for the hand-picked satellite
+names in crash_plan.json (SKHY, AMZN, PLTR, ANT) — not the old universe.
+
+The engine is the archived one, imported UNCHANGED (archive/homily_danny,
+homily_whale, homily_chips, homily_clone, homily_vol, homily_data): the
+same states, add zones and 🐳 footprints the old digest printed. This file
+only fetches, picks the tape, and renders.
+
+States (as before):  ⭐ ACCUMULATE  at the chip-support shelf, trend intact
+                     🟢 HOLD        trend intact, extended above support
+                     🟡 PULLBACK    weekly dip forming inside an uptrend
+                     🔵 BOTTOMING   broke up out of a volatility hole
+                     ⚪ CAUTION     trend broken — pause adds
+                     🐳             big-buyer footprint in a dip (2 of 3:
+                                    absorption day · money-flow divergence ·
+                                    support shelf replenished)
+                     🐳 WHALE-DIP   ⚪ + 🐳 + price at the shelf — the one
+                                    ⚪ add the old system allowed, ≤2% of
+                                    account
+
+Tape: a name can read its signals off a longer-listed twin
+(`signal_tape` in crash_plan.json). SKHY (US ADR, listed 2026-07-10) reads
+off 000660.KS, SK hynix's Korean listing, so the monthly trend has history;
+the add zone is converted to SKHY dollars by today's price ratio (≈, the
+two markets close at different times).
+
+Honesty: the old repo's tests (archive/BACKTEST_RESULTS.md) never found
+these states beating plain scheduled buying — ⭐ at-support entries
+subtracted on the 3-year replay (#125), the 🐳 whale-dip edge was small
+(+10.9% vs +9.5% over 60 days, §5h) and 🐳 gave no warning of news (§40).
+They print as information; no buy amounts.
+
+Fail-soft: a name whose data fails prints "signal unavailable" and never
+blocks the crash-meter message.
+"""
+import datetime
+import html
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HERE, "archive"))   # append: root names win
+
+from homily_danny import danny_signal               # noqa: E402
+from homily_data import fetch_daily                 # noqa: E402
+
+MIN_BARS = 75        # whale_read needs DIP_WIN 60 + SHELF_LOOK 10 + 5
+WARM_BARS = 250      # under ~1 year: monthly trend not warmed (old MIN_HISTORY)
+ICON = {"ACCUMULATE": "⭐", "HOLD": "🟢", "PULLBACK": "🟡",
+        "BOTTOMING": "🔵", "CAUTION": "⚪"}
+_BAND = re.compile(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)")
+
+
+def whale_dip(s):
+    """The old promoted 🐳 tier (archive/daily_run.whale_dip, verbatim
+    logic): ⚪ at the chip shelf WITH the whale footprint."""
+    return bool(s.state == "CAUTION" and s.whale.whale and s.add_zone
+                and s.chips.last <= s.add_zone[1])
+
+
+def read(tk, cfg, fetch=fetch_daily):
+    """-> {"sig", "tape", "n", "fx"} or {"young": n_bars, "tape"}.
+    fx = listing price / tape price (None when the tape IS the listing)."""
+    listing = cfg.get("yahoo", tk)
+    tape = cfg.get("signal_tape") or listing
+    bars = fetch(tape, rng="5y")
+    if len(bars) < MIN_BARS:
+        return {"young": len(bars), "tape": tape}
+    fx = None
+    if tape != listing:
+        lb = fetch(listing, rng="1y")
+        fx = lb[-1][4] / bars[-1][4]
+    return {"sig": danny_signal(tk, bars), "tape": tape, "n": len(bars),
+            "fx": fx}
+
+
+def _g(x):
+    return f"{x:,.2f}" if x < 1000 else f"{x:,.0f}"
+
+
+def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
+         today=None):
+    """Pure. -> the message lines for one name from a read() result, an
+    Exception, or None."""
+    name = esc(cfg.get("name", tk))
+    if r is None or isinstance(r, Exception):
+        why = f" ({esc(type(r).__name__)})" if r is not None else ""
+        return [f"❔ <b>{name}</b> — signal unavailable today{why}"]
+    if "young" in r:
+        left = MIN_BARS - r["young"]
+        when = ""
+        if today:
+            ready = today + datetime.timedelta(days=round(left * 7 / 5))
+            when = f", around {ready:%b %Y}"
+        return [f"🆕 <b>{name}</b> — too new to read: {r['young']} trading "
+                f"days so far, the whale read needs {MIN_BARS} "
+                f"(≈{left} more{when})"]
+    s, fx = r["sig"], r["fx"]
+    conv = (lambda x: x * fx) if fx else (lambda x: x)
+    note = s.note
+    if fx:      # the engine's notes quote tape prices (e.g. won): convert
+        note = _BAND.sub(lambda m: f"≈{_g(conv(float(m.group(1))))}–"
+                         f"{_g(conv(float(m.group(2))))}", note)
+    parts = [f"{esc(s.state)} · {_g(conv(s.chips.last))}"]
+    if s.add_zone:
+        lo, hi = conv(s.add_zone[0]), conv(s.add_zone[1])
+        parts.append(f"add zone {'≈' if fx else ''}{_g(lo)}–{_g(hi)}")
+        if s.state != "ACCUMULATE" and s.chips.last <= s.add_zone[1]:
+            parts.append("🎯 at support")
+    if s.whale.whale:
+        ev = "+".join(e for e, on in (("absorb", s.whale.absorption),
+                                      ("flow", s.whale.divergence),
+                                      ("shelf", s.whale.shelf_stable)) if on)
+        parts.append(f"🐳 {ev}"
+                     + (" → WHALE-DIP add, ≤2% of account" if whale_dip(s) else ""))
+    tape = (f" · read on {esc(r['tape'])} (home listing), prices "
+            "converted at today's ratio" if fx else "")
+    warm = (" · ⚠ under a year of history, trend reads not warmed up"
+            if r["n"] < WARM_BARS else "")
+    return [f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
+            f"  <i>{esc(note)}</i>",
+            f"  <i>weekly {esc(s.weekly.circle)} · monthly "
+            f"{'UP' if s.monthly_up else 'DOWN'} · daily {esc(s.candle)}"
+            f"{tape}{warm}</i>"]
+
+
+def block(sats, reads, today=None):
+    """Pure. -> lines for the 📡 SIGNALS section. `reads` = {tk: read()
+    result | Exception | None}."""
+    if not sats:
+        return []
+    out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
+    for tk, c in sats.items():
+        out += line(tk, c, reads.get(tk), today=today)
+    out.append("<i>old tests: these never beat buying on a schedule; the 🐳 "
+               "dip edge was small (+1.4 pts over 60 days) and gave no "
+               "warning of news</i>")
+    return out
+
+
+def read_all(sats, fetch=fetch_daily):
+    """-> {tk: read() | Exception}; never raises."""
+    out = {}
+    for tk, c in sats.items():
+        try:
+            out[tk] = read(tk, c, fetch)
+        except Exception as e:                    # noqa: BLE001 - fail-soft
+            out[tk] = e
+    return out
+
+
+if __name__ == "__main__":
+    import json
+    with open(os.path.join(HERE, "crash_plan.json")) as f:
+        sats = json.load(f).get("satellite") or {}
+    print("\n".join(block(sats, read_all(sats), datetime.date.today())))

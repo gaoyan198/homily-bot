@@ -155,4 +155,91 @@ blk7 = "\n".join(cb.satellite_block({"AAA": {"name": "A", "thesis": ["t1"]}},
 assert "🟢 HOLD" in blk7
 print("[7] thesis check: bull+bear scored in code, verdict rules, strict verify  PASS")
 
+# [8] signals (reinstated 2026-11-30): Danny + 🐳 reads on the satellite
+# names only — too-new names say so, a twin tape converts every price
+# (zone AND the note's bands), a failure prints one line, never blocks
+import random
+from types import SimpleNamespace as NS
+import signals as sg
+
+def _sig(state="CAUTION", whale=True, last=100.0, zone=(97.0, 103.0),
+         note="trend broken — pause adds · ⚠ topping-process breakdown below 120-130"):
+    return NS(state=state, monthly_up=state != "CAUTION", candle="RED",
+              weekly=NS(circle="WHITE" if state == "CAUTION" else "RED", score=0),
+              chips=NS(last=last), add_zone=zone, note=note,
+              whale=NS(whale=whale, absorption=True, divergence=False,
+                       shelf_stable=whale))
+c8 = {"name": "A & Co"}
+l8 = "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA", "n": 900, "fx": None}))
+assert l8.startswith("⚪ <b>A &amp; Co</b> CAUTION · 100.00 · add zone 97.00–103.00"), l8
+assert "🐳 absorb+shelf → WHALE-DIP add, ≤2% of account" in l8, "⚪ + 🐳 at the shelf"
+assert "below 120-130" in l8 and "not warmed" not in l8
+l8b = "\n".join(sg.line("AAA", c8, {"sig": _sig(last=110.0), "tape": "AAA",
+                                    "n": 900, "fx": None}))
+assert "🐳 absorb+shelf" in l8b and "WHALE-DIP" not in l8b, "above the shelf: no whale-dip"
+l8c = "\n".join(sg.line("AAA", c8, {"sig": _sig(state="HOLD", whale=False),
+                                    "tape": "AAA", "n": 900, "fx": None}))
+assert l8c.startswith("🟢") and "🐳" not in l8c and "🎯 at support" in l8c
+fx8 = "\n".join(sg.line("SKX", c8, {"sig": _sig(last=1000.0, zone=(970.0, 1030.0)),
+                                    "tape": "000.KS", "n": 900, "fx": 0.1}))
+assert "CAUTION · 100.00 · add zone ≈97.00–103.00" in fx8, fx8
+assert "below ≈12.00–13.00" in fx8 and "120-130" not in fx8, "note bands converted"
+assert "read on 000.KS" in fx8
+yg = sg.line("ANT", c8, {"young": 6, "tape": "ANT"}, today=datetime.date(2026, 11, 30))
+assert "too new" in yg[0] and "69 more" in yg[0] and "Mar 2027" in yg[0], yg
+assert "unavailable" in sg.line("X", c8, RuntimeError("boom"))[0]
+assert "unavailable" in sg.line("X", c8, None)[0]
+assert "not warmed" in "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA",
+                                                     "n": 120, "fx": None}))
+b8 = sg.block({"AAA": c8, "BBB": {"name": "B"}}, {"AAA": {"young": 3, "tape": "AAA"}})
+assert "DANNY + WHALE SIGNALS" in b8[1] and "never beat" in b8[-1]
+assert any("B</b> — signal unavailable" in x for x in b8), "missing read = unavailable"
+assert sg.block({}, {}) == []
+# read(): real engine on synthetic bars (offline); a twin tape sets fx
+rnd = random.Random(8)
+def _bars(n, p0):
+    out, p, d = [], p0, D0
+    for _ in range(n):
+        p *= 1 + rnd.gauss(0.0005, 0.02)
+        out.append((d, p, p * 1.01, p * 0.99, p, 1e6 * (1 + rnd.random())))
+        d += datetime.timedelta(days=1)
+    return out
+tapes = {"TAPE": _bars(400, 1000.0), "LIST": _bars(50, 10.0), "NEW": _bars(6, 50.0)}
+fk = lambda sym, rng="5y": tapes[sym]
+r8 = sg.read("LIST", {"yahoo": "LIST", "signal_tape": "TAPE"}, fk)
+assert r8["tape"] == "TAPE" and abs(r8["fx"] - tapes["LIST"][-1][4] / tapes["TAPE"][-1][4]) < 1e-12
+assert r8["sig"].state in sg.ICON
+assert sg.read("NEW", {"yahoo": "NEW"}, fk) == {"young": 6, "tape": "NEW"}
+def _boom(sym, rng="5y"):
+    raise OSError("down")
+assert isinstance(sg.read_all({"Z": {}}, _boom)["Z"], OSError), "read_all never raises"
+# crash_bot wiring: the block sits under the thesis, fails soft
+full8 = cb.render(datetime.date(2026, 12, 2), legs, plan, sig_lines=["", "📡 SIG"])
+assert "📡 SIG" in full8 and full8.index("📡 SIG") < full8.index("not an edge")
+_orig = sg.read_all
+sg.read_all = lambda sats, fetch=None: 1 / 0
+try:
+    assert "signals unavailable today (ZeroDivisionError)" in cb.signal_lines({"A": {}})[1]
+finally:
+    sg.read_all = _orig
+assert cb.signal_lines({}) == []
+print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
+
+# [9] Telegram split: the full message runs past 4096 chars now; parts
+# break at blank lines first, never exceed the limit, lose no text
+txt9 = "\n\n".join("\n".join(f"<b>s{i}</b> line {j} " + "x" * 50 for j in range(20))
+                   for i in range(8))
+p9 = cb.chunks(txt9, limit=4000)
+assert len(p9) > 1 and all(len(p) <= 4000 for p in p9), [len(p) for p in p9]
+assert all(p.count("<b>") == p.count("</b>") for p in p9), "no tag cut"
+assert "".join(p9).replace("\n", "") == txt9.replace("\n", ""), "no text lost"
+assert all(p.startswith("<b>s") for p in p9), "sections stay whole when they fit"
+assert cb.chunks("short") == ["short"]
+big = cb.chunks("y" * 9000, limit=4000)
+assert [len(p) for p in big] == [4000, 4000, 1000]
+sec = "\n".join(["z" * 300] * 30)                 # one 9k section, split by lines
+assert all(len(p) <= 4000 for p in cb.chunks(sec)) and \
+    "\n".join(cb.chunks(sec)).count("z") == 9000
+print("[9] Telegram split: ≤4000 per part, blank lines first, lossless .. PASS")
+
 print("\nAll crash_bot checks passed.")
