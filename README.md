@@ -10,13 +10,14 @@ Since 2026-11-26 this repo runs one simple rule for new money:
    that is invested on arrival until the index makes a new all-time high.
 4. **Never with borrowed money.**
 
-Every weekday at 09:00 SGT, `crash_bot.py` sends one Telegram message:
+Every weekday at 09:00 SGT, `crash_bot.py` sends one Telegram message (split into
+parts when it runs past Telegram's 4,096-character limit):
 
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
 - 💰 **cash pile**: what should be waiting, per index, if you followed every sheet
 - 🧾 **debt countdown**: what's left to repay before 31 Dec 2026
-- 📌 **why you own them**: your thesis for each satellite stock (Amazon, Anthropic,
-  and a third to come), its distance from its peak (information only), and what
+- 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
+  Palantir, Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.
 - 🧪 **monthly verdict**: a cloud agent (Opus, on the 28th) judges every thesis point
   (holding/mixed/weakening), every bear-case risk (happening/partly/not happening) and
@@ -24,6 +25,13 @@ Every weekday at 09:00 SGT, `crash_bot.py` sends one Telegram message:
   score, a bear score and a verdict: 🚨 SELL (your sell rule fired) · 🔴 CONSIDER SELLING
   (bull ≤3 or bear ≥7) · 🟢 HOLD (bull ≥6, bear ≤4) · 🟡 HOLD, WATCH CLOSELY. Information,
   not advice: you decide.
+- 📡 **Danny + whale signals** (`signals.py`, reinstated 2026-11-30): the original
+  Danny-bot states (⭐ ACCUMULATE · 🟢 HOLD · 🟡 PULLBACK · 🔵 BOTTOMING · ⚪ CAUTION),
+  the add zone, and the 🐳 whale-accumulation footprint, for the satellite stocks
+  only. The engine is the archived one, unchanged. SK hynix reads off its Korean
+  listing (000660.KS) because the US ADR only started trading in July 2026; Anthropic
+  shows "too new" until it has 75 trading days (~March 2027). Information, not orders:
+  the old tests never found these beating buying on a schedule.
 - 🛒 **today's orders**: on the first weekday of the month, and for a week after a zone opens
 
 ## Your settings: `crash_plan.json`
@@ -34,7 +42,7 @@ Every weekday at 09:00 SGT, `crash_bot.py` sends one Telegram message:
 | `start` | first month the rule runs (default 2027-01-01) |
 | `split` | S&P vs Nasdaq share (default 50/50) |
 | `debt.balance_sgd` / `as_of` | what's left to repay; update it when you pay some off |
-| `satellite` | per stock: `thesis` (printed daily) and `breaks_if` (your sell conditions), in your own words |
+| `satellite` | per stock: `thesis` (printed daily) and `breaks_if` (your sell conditions), in your own words; optional `signal_tape` = read the signals off a longer-listed twin |
 
 ## Honesty
 

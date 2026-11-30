@@ -18,6 +18,8 @@ What it prints (one short Telegram message each weekday):
   💰 cash pile   — what should be waiting, per leg, if the sheet was followed
   🧾 debt        — countdown to debt-free (crash_plan.json "debt")
   🛒 buy sheet   — on the first weekday of the month, and on a trigger day
+  📡 signals     — Danny + 🐳 whale reads on the satellite names only
+                   (signals.py, reinstated 2026-11-30; info, never orders)
 
 Honesty (crash_backtest.py, rules frozen before the run, 1999→2026,
 dividends in): this rule is NOT an edge. Plain monthly buying beat it in
@@ -39,6 +41,13 @@ import urllib.parse
 import urllib.request
 
 import thesis_check
+
+try:                              # the signals engine lives in archive/;
+    import signals                # a broken import must never block the
+except Exception as _e:           # noqa: BLE001 - crash meter itself
+    signals, SIGNALS_ERR = None, _e
+else:
+    SIGNALS_ERR = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_FILE = os.path.join(HERE, "crash_plan.json")
@@ -171,7 +180,7 @@ def debt_line(debt, today):
 
 
 # -------------------------------------------------------------- render ----
-def render(today, legs, plan, sat_prices=None, scores=None):
+def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None):
     """Pure. `legs` = [(sym, name, fund, meter_dict, pile_dict|None)];
     `sat_prices` = {ticker: series|None} for the satellite thesis block."""
     e = lambda x: html.escape(str(x), quote=False)
@@ -200,6 +209,7 @@ def render(today, legs, plan, sat_prices=None, scores=None):
     lines.append(debt_line(plan.get("debt") or {}, today))
     lines += satellite_block(plan.get("satellite") or {}, sat_prices or {},
                              scores=scores, today=today)
+    lines += sig_lines or []
 
     # 🛒 sheet: trigger day (deploy the pile) and/or the monthly buy day
     # the deploy instruction repeats for a week after the zone opens, so one
@@ -263,9 +273,54 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
     return out
 
 
+def signal_lines(sats, today=None):
+    """-> the 📡 block, or one warning line; never raises."""
+    if not sats:
+        return []
+    if signals is None:
+        return ["", f"📡 signals unavailable today (engine import failed: "
+                f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"]
+    try:
+        return signals.block(sats, signals.read_all(sats), today)
+    except Exception as e:                        # noqa: BLE001
+        return ["", f"📡 signals unavailable today "
+                f"({html.escape(type(e).__name__, quote=False)})"]
+
+
 def load_plan(path=PLAN_FILE):
     with open(path) as f:
         return json.load(f)
+
+
+TG_LIMIT = 4000                   # Telegram rejects > 4096 chars; margin
+
+
+def chunks(text, limit=TG_LIMIT):
+    """Pure. Split at section breaks (blank lines), then at line breaks, so
+    no part exceeds `limit` and no HTML tag is cut (every tag opens and
+    closes on one line). A single over-long line is hard-cut as a last
+    resort. Joining the parts with the separators they lost = the text."""
+    pieces = []                                   # (separator before, text)
+    for si, sec in enumerate(text.split("\n\n")):
+        lead = "\n\n" if si else ""
+        if len(sec) <= limit:
+            pieces.append((lead, sec))
+            continue
+        for li, ln in enumerate(sec.split("\n")):
+            cuts = [ln[i:i + limit] for i in range(0, len(ln), limit)] or [""]
+            for ci, c in enumerate(cuts):
+                pieces.append((lead if li == ci == 0 else "\n" if ci == 0 else "", c))
+    parts, cur = [], None
+    for sep, pc in pieces:
+        if cur is not None and len(cur) + len(sep) + len(pc) <= limit:
+            cur += sep + pc
+        else:
+            if cur is not None:
+                parts.append(cur)
+            cur = pc
+    if cur:
+        parts.append(cur)
+    return parts
 
 
 def send(text):
@@ -275,10 +330,12 @@ def send(text):
         print("\n[no TELEGRAM_* env — printed only]")
         return
     url = f"https://api.telegram.org/bot{tok}/sendMessage"
-    body = urllib.parse.urlencode({"chat_id": chat, "text": text,
-                                   "parse_mode": "HTML"}).encode()
-    urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=20)
-    print("[sent to Telegram]")
+    parts = chunks(text)
+    for part in parts:
+        body = urllib.parse.urlencode({"chat_id": chat, "text": part,
+                                       "parse_mode": "HTML"}).encode()
+        urllib.request.urlopen(urllib.request.Request(url, data=body), timeout=20)
+    print(f"[sent to Telegram in {len(parts)} part(s)]")
 
 
 def main(today=None):
@@ -305,16 +362,18 @@ def main(today=None):
             sat_prices[tk] = fetch(c.get("yahoo", tk), tries=2, min_bars=1)
         except Exception:                         # noqa: BLE001
             sat_prices[tk] = None
+    sig_lines = signal_lines(plan.get("satellite") or {}, today)
     if errors:
         msg = ("⚠️ <b>CRASH METER FAILED TODAY</b> — price data unavailable: "
                + html.escape("; ".join(errors), quote=False)
                + "\nCheck the S&P/Nasdaq yourself before any buy.")
         if legs:
             msg += "\n\n" + render(today, legs, plan, sat_prices,
-                                     thesis_check.load_scores())
+                                     thesis_check.load_scores(), sig_lines)
         send(msg)
         raise SystemExit(1)
-    send(render(today, legs, plan, sat_prices, thesis_check.load_scores()))
+    send(render(today, legs, plan, sat_prices, thesis_check.load_scores(),
+                sig_lines))
 
 
 if __name__ == "__main__":

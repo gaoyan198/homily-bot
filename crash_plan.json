@@ -1,5 +1,5 @@
 {
- "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way).",
+ "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way). signal_tape = read the Danny/whale signals off a longer-listed twin (SKHY's US ADR only listed 2026-07-10, so it reads SK hynix's Korean listing 000660.KS). SKHY and PLTR were added 2026-11-30 with empty thesis/bear_case/breaks_if — fill them in your own words.",
  "monthly_usd": null,
  "start": "2027-01-01",
  "split": {
@@ -12,6 +12,14 @@
   "as_of": null
  },
  "satellite": {
+  "SKHY": {
+   "name": "SK hynix",
+   "yahoo": "SKHY",
+   "signal_tape": "000660.KS",
+   "thesis": [],
+   "breaks_if": [],
+   "bear_case": []
+  },
   "AMZN": {
    "name": "Amazon",
    "yahoo": "AMZN",
@@ -48,6 +56,13 @@
     "retail is low-margin and exposed to tariffs and consumer slowdowns; the FTC antitrust case is still live",
     "you already own Amazon inside both index funds, plus indirectly via Anthropic — the satellite adds on top"
    ]
+  },
+  "PLTR": {
+   "name": "Palantir",
+   "yahoo": "PLTR",
+   "thesis": [],
+   "breaks_if": [],
+   "bear_case": []
   },
   "ANT": {
    "name": "Anthropic",
