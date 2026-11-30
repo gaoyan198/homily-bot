@@ -57,7 +57,21 @@ VERDICTS (pre-registered):
      ≥ half the B names; "costs" iff PICK < DCA in both A and B; else "a
      wash". Expected cost/benefit is quoted per $1,000 a month.
 
-Run:  python3 signal_backtest.py        (≈5 min on 8 cores)
+FOLLOW-UP V4 — frozen 2026-11-30 AFTER V1–V3 were read and the owner
+switched the alert to breakout-only, so this is a second, separately
+pre-registered question, not a re-cut of V3. Owner: "does this signal beat
+randomly buying or DCAing on a random day of the month?"
+  DCA-1st   close of the month's first trading day (as V3)
+  DCA-rand  the EXPECTED result of a uniformly random trading day in the
+            month: mean of final/close over that month's days
+  PICK-BRK  close of t+1 for the month's first ⤴ breakout+🐳 day t with
+            t+1 inside the month; else the month's last trading day
+  V4: PICK-BRK "helps" iff it beats BOTH DCA arms in A AND B and wins on
+      >= half the B names vs DCA-rand; "costs" iff it loses to both DCA
+      arms in both A and B; else "a wash".
+Same scan, same data rules.
+
+Run:  python3 signal_backtest.py [--v4]   (≈5 min on 8 cores)
 """
 import datetime
 import os
@@ -231,5 +245,66 @@ def main():
           f"A {(A['pick'] / A['dca'] - 1) * 100:+.2f}%")
 
 
+def schedule_v4(res):
+    """-> (dca_1st, dca_rand, pick_brk, months, months_with_breakout)."""
+    sym, dates, closes, brk, wd = res
+    months = {}
+    for i in range(WARMUP, len(closes)):
+        months.setdefault((dates[i].year, dates[i].month), []).append(i)
+    final = closes[-1]
+    first = rand = pick = 0.0
+    hit = 0
+    for idx in months.values():
+        first += final / closes[idx[0]]
+        rand += sum(final / closes[i] for i in idx) / len(idx)
+        entry = idx[-1]
+        for i in idx:
+            if brk[i] and i + 1 <= idx[-1]:
+                entry, hit = i + 1, hit + 1
+                break
+        pick += final / closes[entry]
+    return first, rand, pick, len(months), hit
+
+
+def main_v4():
+    syms = sorted({s for u in UNIVERSES.values() for s in u})
+    scanned = {}
+    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+        for fut in [ex.submit(scan, s) for s in syms]:
+            try:
+                r = fut.result()
+                scanned[r[0]] = r
+            except Exception as e:                # noqa: BLE001
+                print(f"[skip] {e}")
+    asof = max(r[1][-1] for r in scanned.values())
+    print(f"V4 BREAKOUT-ONLY SCHEDULE — data as of {asof}, run "
+          f"{datetime.date.today()}; scanned {len(scanned)}/{len(syms)}\n")
+    out = {}
+    for u, names in UNIVERSES.items():
+        res = [scanned[s] for s in names if s in scanned]
+        f = rd = p = inv = 0.0
+        w1 = wr = hits = 0
+        for r in res:
+            a, b, c, m, h = schedule_v4(r)
+            f, rd, p, inv, hits = f + a, rd + b, p + c, inv + m, hits + h
+            w1 += c > a
+            wr += c > b
+        out[u] = (f / inv, rd / inv, p / inv, wr, len(res))
+        print(f"{u} ({len(res)} names): DCA-1st {f / inv:.3f} · DCA-rand "
+              f"{rd / inv:.3f} · PICK-BRK {p / inv:.3f} per $1 -> vs 1st "
+              f"{(p / f - 1) * 100:+.2f}%, vs random {(p / rd - 1) * 100:+.2f}% "
+              f"· wins {w1}/{len(res)} vs 1st, {wr}/{len(res)} vs random · "
+              f"breakout in {hits / inv * 100:.0f}% of months")
+    A, B = out["A"], out["B"]
+    if (all(x[2] > x[0] and x[2] > x[1] for x in (A, B))
+            and B[3] * 2 >= B[4]):
+        v4 = "HELPS"
+    elif all(x[2] < x[0] and x[2] < x[1] for x in (A, B)):
+        v4 = "COSTS"
+    else:
+        v4 = "A WASH"
+    print(f"\nV4 (pre-registered): waiting for a breakout inside the month {v4}")
+
+
 if __name__ == "__main__":
-    main()
+    main_v4() if "--v4" in sys.argv else main()
