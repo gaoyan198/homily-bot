@@ -1,13 +1,21 @@
 name: crash-daily
 
 on:
+  # PRIMARY: a Claude cloud routine ("homily digest heartbeat", 00:41 UTC =
+  # 08:41 SGT Mon–Sat) commits heartbeat.txt; that push starts this run.
+  # GitHub's own timer skipped this workflow on 28 Nov, 30 Nov and 1 Dec and
+  # ran 27 Nov 8h late, so it is only the BACKUP now (11:17 SGT). The guard
+  # step below makes sure only one message goes out per Singapore day.
+  push:
+    branches: [main]
+    paths: [heartbeat.txt]
   schedule:
-    - cron: '41 0 * * 1-6'     # 00:41 UTC = 08:41 SGT, Mon–Sat: every US close. Off the top of the hour: GitHub delayed the 01:00 run 8h on 27 Nov and dropped it on 30 Nov
-                                # (Sat carries Friday's; Sunday has no new bar)
-  workflow_dispatch: {}         # manual "Run workflow" button
+    - cron: '17 3 * * 1-6'     # 03:17 UTC = 11:17 SGT backup (Sat carries Friday's close)
+  workflow_dispatch: {}         # manual "Run workflow" button — always sends
 
 permissions:
   contents: read                # the bot keeps no state — nothing to commit
+  actions: read                 # the guard reads this workflow's earlier runs
 
 concurrency:
   group: crash-daily
@@ -17,14 +25,30 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
+      - name: Already sent today?
+        id: guard
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          today=$(TZ=Asia/Singapore date +%F)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/crash-daily.yml/runs?status=success&per_page=20" \
+                --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | select(.event != \"workflow_dispatch\")
+                      | .created_at | fromdateiso8601 | . + 28800 | strftime(\"%Y-%m-%d\") | select(. == \"$today\")] | length")
+          echo "earlier successful runs today (SGT $today): $n"
+          if [ "$n" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != '1'
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.skip != '1'
         with:
           python-version: '3.12'
       # offline self-test first: a red test means no message goes out
       - name: Self-test
+        if: steps.guard.outputs.skip != '1'
         run: python crash_validate.py
       - name: Crash meter
+        if: steps.guard.outputs.skip != '1'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
