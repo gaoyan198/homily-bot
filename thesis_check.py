@@ -14,7 +14,8 @@ COMPUTES the scores and the verdict, so neither can drift with the agent:
   bull = 10 × Σ / (2 × lines)   holding 2 · mixed 1 · weakening 0
   bear = 10 × Σ / (2 × lines)   happening 2 · partly 1 · not_happening 0
   🚨 SELL                 any break condition met (the owner's own rule)
-  🔴 CONSIDER SELLING     bull ≤ 3 or bear ≥ 7 (thesis mostly broken)
+  🔴 CONSIDER SELLING     bull ≤ 3 (thesis mostly broken), or bear ≥ 7 AND
+                          bear > bull (risks outweigh it; owner 2026-12-01)
   🟢 HOLD                 bull ≥ 6 and bear ≤ 4
   🟡 HOLD, WATCH CLOSELY  anything in between
 The agent's one-sentence `summary` is printed as the "why". A check older
@@ -187,8 +188,12 @@ def score(stock):
                 "verdict": "⚪ NO THESIS YET — write one in crash_plan.json"}
     if met:
         verdict = "🚨 SELL — your own sell rule fired"
-    elif bull <= 3 or b >= 7:
+    elif bull <= 3:
         verdict = "🔴 CONSIDER SELLING — thesis mostly broken"
+    elif b >= 7 and b > bull:
+        # owner 2026-12-01: a strong thesis (SKHY bull 8 · bear 7) is not
+        # "mostly broken" — red only when the risks OUTWEIGH it
+        verdict = "🔴 CONSIDER SELLING — risks outweigh the thesis"
     elif bull >= 6 and b <= 4:
         verdict = "🟢 HOLD"
     else:

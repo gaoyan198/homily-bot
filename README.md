@@ -40,7 +40,7 @@ signal detail below are added only on **Mondays** and the morning after a monthl
   (holding/mixed/weakening), every bear-case risk (happening/partly/not happening) and
   every sell condition, with sources. The code then turns those judgments into a bull
   score, a bear score and a verdict: 🚨 SELL (your sell rule fired) · 🔴 CONSIDER SELLING
-  (bull ≤3 or bear ≥7) · 🟢 HOLD (bull ≥6, bear ≤4) · 🟡 HOLD, WATCH CLOSELY. Information,
+  (bull ≤3, or bear ≥7 and above bull) · 🟢 HOLD (bull ≥6, bear ≤4) · 🟡 HOLD, WATCH CLOSELY. Information,
   not advice: you decide.
 - 📡 **Danny + whale signals** (`signals.py`, reinstated 2026-11-30): the original
   Danny-bot states (⭐ ACCUMULATE · 🟢 HOLD · 🟡 PULLBACK · 🔵 BOTTOMING · ⚪ CAUTION),
