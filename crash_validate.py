@@ -342,7 +342,7 @@ finally:
     sg.homily_breakout.breakout_today = _ob
 assert "brk" in r8
 assert sg.tag({"young": 5}) == "chart: too new" and sg.tag(None) == "signal n/a"
-assert sg.tag(_rd(1)) == "chart: hold · ⤴ breakout 01 Jan", sg.tag(_rd(1))
+assert sg.tag(_rd(1)) == "chart: hold 🐳 · ⤴ breakout 01 Jan", sg.tag(_rd(1))
 print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
 
 # [9] Telegram split: the full message runs past 4096 chars now; parts
