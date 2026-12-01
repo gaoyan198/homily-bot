@@ -17,7 +17,7 @@ clear what I need to do"): 👉 what to do today · ⚠️ what to decide (🚨/
 signal detail below are added only on **Mondays** and the morning after a monthly check
 (split into parts past Telegram's 4,096-character limit):
 
-- 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 on any signal name (breakout only — the whale-dip tested no better than any day, SIGNAL_BACKTEST.md).
+- 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 or a 🕳⤴ volatility-hole breakout (Danny's signal; V5 2026-12-01: small edge, +0.6 pts) on any signal name — not the whale-dip, which tested no better than any day (SIGNAL_BACKTEST.md).
   Each alert says what to do (this month's planned buy if it isn't in yet, never extra
   money, never wait; S&P/Nasdaq defer to the −10% rule; a fired sell rule blocks the
   buy) and what to expect afterwards: base rates from 10 years of past breakouts

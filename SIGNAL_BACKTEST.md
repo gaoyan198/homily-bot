@@ -64,3 +64,23 @@ buying on the 1st, or on a random day of the month?
 entry than an average day (V1 table), but it arrives in only a quarter to under half
 of months; in the rest the money sits until month-end, and that waiting gives back
 more than the good days earn. As a monthly buying rule, plain DCA wins, narrowly.
+
+## Follow-up V5 — Danny's volatility-hole breakout (2026-12-01)
+
+Owner: "add back the volatility hole breakout signal". Pre-registered in 55d9880
+before the first run, with the shipping rule frozen: it joins the 🚨 alert only if
+it is a better entry in both lists AND waiting for it does not cost. Event = the
+first close above an in-force volatility hole's upper boundary (the archived
+engine's `find_hole`, unchanged).
+
+| | 3-month return after the event vs any day | wait for one inside the month vs buy on the 1st / random day | came in |
+|---|---|---|---|
+| old list (36) | +9.9% vs +9.2% (**+0.68 pts**) | −0.98% / −0.02% | 43% of months |
+| 2021 hype (22) | +3.5% vs +2.9% (**+0.60 pts**) | +0.16% / +0.18% | 41% of months |
+| yours (4) | +9.1% vs +8.9% (+0.20 pts) | −1.31% / −0.63% | 42% of months |
+
+**Verdict V5a: a better entry** (small: less than half the ⤴ breakout's +1.6 pts).
+**V5b: waiting for one is a wash.** Under the frozen rule it **joins the 🚨 alert**,
+with the same actions (this month's planned buy, no extra money, don't wait). Danny's
+"bottoming" version (hole formed after a decline) was weaker on the hype list
+(−1.08 pts) — reported, not used.
