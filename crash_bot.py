@@ -256,7 +256,12 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
     fired = [e(sats[tk].get("name", tk)) for tk, r in verdicts.items()
              if r and r["met"]]
     red = [e(sats[tk].get("name", tk)) for tk, r in verdicts.items()
-           if r and not r["met"] and r["verdict"].startswith("🔴")]
+           if r and not r["met"] and r["verdict"].startswith("🔴")
+           and not sats[tk].get("hold")]
+    # conviction holds (owner 2026-12-01: AMZN/ANT, 3–5 years, no sell
+    # rules): a red month is a note, never a hold-or-sell prompt
+    held_red = [e(sats[tk].get("name", tk)) for tk, r in verdicts.items()
+                if r and r["verdict"].startswith("🔴") and sats[tk].get("hold")]
     if fired:
         lines.append(f"🚨 <b>Sell rule fired: {', '.join(fired)}</b> — sell, "
                      "unless you can say why not")
@@ -264,6 +269,9 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         lines.append(f"⚠️ <b>Decide: hold or sell {', '.join(red)}?</b> "
                      "Checker says 🔴 consider selling — "
                      + ("reasons below" if deep else "reasons on Monday"))
+    if held_red:
+        lines.append(f"ℹ️ <i>{', '.join(held_red)}: risks scored high this month "
+                     "— conviction hold, nothing to do</i>")
     setup = []
     if not monthly:
         setup.append("monthly amount")

@@ -1,5 +1,5 @@
 {
- "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way). signal_tape = read the Danny/whale signals off a longer-listed twin (SKHY's US ADR only listed 2026-07-10, so it reads SK hynix's Korean listing 000660.KS). SKHY and PLTR were added 2026-11-30 with empty thesis/bear_case/breaks_if — fill them in your own words. signals_also = extra names that get the Danny/whale signals only (no thesis, no monthly check) — SPY and QQQ, the two indices you crash-buy.",
+ "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way). signal_tape = read the Danny/whale signals off a longer-listed twin (SKHY's US ADR only listed 2026-07-10, so it reads SK hynix's Korean listing 000660.KS). SKHY and PLTR were added 2026-11-30 with empty thesis/bear_case/breaks_if — fill them in your own words. signals_also = extra names that get the Danny/whale signals only (no thesis, no monthly check) — SPY and QQQ, the two indices you crash-buy. AMZN and ANT are conviction holds (3–5 years minimum): no breaks_if by the owner's choice (2026-12-01) — the monthly check still scores them, but nothing can fire a 🚨 SELL.",
  "monthly_usd": null,
  "start": "2027-01-01",
  "split": {
@@ -55,9 +55,7 @@
     "Camillo: Amazon reportedly owns ~15% of Anthropic — at a $1–2T Anthropic that stake alone dwarfs its ~$200B AI capex",
     "Camillo: the market fears the capex; he thinks Amazon is spending too LITTLE on AI"
    ],
-   "breaks_if": [
-    "Chris Camillo publicly sells out of Amazon or turns bearish on it"
-   ],
+   "breaks_if": [],
    "sources": [
     "https://247wallst.com/investing/2026/05/29/investor-goes-70-into-amazon-with-leveraged-options-calls-amazon-ultimate-beneficiary-of-ai/",
     "https://www.teahose.com/podcast/My%20First%20Million/This%20guy%20made%20%2480M%20in%20profit.%20Here's%20his%20next%203%20stock%20picks",
@@ -80,7 +78,8 @@
     "Anthropic or OpenAI move their main compute off AWS",
     "robotics spend never shows up as better retail margins",
     "free cash flow stays deeply negative (reported ≈−$42B over 12 months on ~$220B capex) with no AWS acceleration to show for it"
-   ]
+   ],
+   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)"
   },
   "PLTR": {
    "name": "Palantir",
@@ -102,13 +101,7 @@
     "Leopold: AI is speeding up AI research itself (METR: ~1.9× its pre-Oct-2025 pace), and the best lab captures most of it",
     "Leopold: 'highly bullish at the IPO price' — even from a blank slate it would be his fund's largest position"
    ],
-   "breaks_if": [
-    "revenue growth slows sharply for 2+ quarters",
-    "big enterprise customers switch to a rival model",
-    "a rival model is clearly better for a year or more",
-    "Leopold's fund (Situational Awareness) sells out of Anthropic or turns bearish on it (a routine trim doesn't count)",
-    "a severe AI accident leads to an extended government shutdown of frontier AI work"
-   ],
+   "breaks_if": [],
    "bear_case": [
     "the 'best model' lead changes hands every few months (OpenAI, Google), and cheap open-weight models push prices down",
     "huge compute bills — tens of billions committed to Google, Amazon, Microsoft; not expected profitable until ~2028, so more cash burn and possible new shares",
@@ -126,7 +119,8 @@
     "https://kingy.ai/blog/situational-awareness-q3-2026-letter/",
     "https://www.refine.ink/blog/situational-awareness-lp-q3-2026-letter",
     "https://slice.cc/investmentguru/posts/leopold-aschenbrenner-situational-awareness-q3-letter-analysis-nov-28"
-   ]
+   ],
+   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)"
   }
  },
  "signals_also": {

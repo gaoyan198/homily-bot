@@ -186,6 +186,13 @@ assert tc.merge_watch(ok7, stale)["stocks"]["AAA"]["breaks"][0]["line"] == "b1",
 e7 = tc.score({"thesis": [], "bear": [], "breaks": []})
 assert "NO THESIS" in e7["verdict"] and e7["bull"] is None, "empty thesis is not a sell"
 assert "NO THESIS" in tc.line_for("E", {"checked": "2026-12-01", "stocks": {"E": {"summary": "x"}}}, d7)
+# conviction hold (owner 2026-12-01): a red month is a note, not "Decide"
+red7 = _doc(t=("mixed", "weakening"))
+hp = dict(plan, satellite={"AAA": {"name": "A", "thesis": ["t1", "t2"], "hold": "3-5y"}})
+rh = cb.render(datetime.date(2026, 12, 10), legs, hp, scores=red7)
+assert "conviction hold, nothing to do" in rh and "Decide" not in rh, rh
+rn = cb.render(datetime.date(2026, 12, 10), legs, dict(hp, satellite={"AAA": {"name": "A", "thesis": ["t1", "t2"]}}), scores=red7)
+assert "Decide: hold or sell A?" in rn
 print("[7] thesis check: bull+bear scored in code, verdict rules, strict verify, weekly sell merge  PASS")
 
 # [8] signals (reinstated 2026-11-30): Danny + 🐳 reads on the satellite
