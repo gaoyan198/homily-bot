@@ -1,217 +1,376 @@
 {
  "_v": 1,
- "checked": "2026-11-28",
+ "checked": "2026-12-01",
  "model": "claude-opus-5-5",
  "stocks": {
+  "SKHY": {
+   "thesis": [
+    {
+     "line": "Leopold: memory is the bottleneck of the reasoning/agent era — models that think longer and agents that run for hours need far more high-bandwidth memory, so memory demand grows faster than AI chips ('the Nvidia of the RL era')",
+     "status": "holding",
+     "evidence": "Q3 2026 revenue hit a record ₩104.6T (+32% on Q2) with an 80% operating margin; SK hynix says DRAM/HBM demand will outstrip supply through 2030 and long-term deals cover over half of 2027–28 capacity.",
+     "source": "https://news.skhynix.com/en/q3-2026-business-results/"
+    },
+    {
+     "line": "Leopold: memory makers trade near 1× his fund's 2027 earnings estimates — very cheap if the AI build-out keeps going",
+     "status": "mixed",
+     "evidence": "Profits are huge (₩83.3T operating profit in one quarter) while the stock is down ~57% from its high, but Morgan Stanley now warns of a '2028 profit cliff' and expects contract prices to peak in Q4 — 'cheap' depends on 2027–28 holding up.",
+     "source": "https://eu.36kr.com/en/p/4064788364022914"
+    },
+    {
+     "line": "Leopold: a cash-rich bottleneck supplier can buy back roughly half to three-quarters of its shares over time",
+     "status": "mixed",
+     "evidence": "Buybacks are real but small so far: an Aug-2026 ₩40T program buys and cancels ~3.3% of shares, a further ₩20T buyback was approved in October, and returns are now set at 50%+ of free cash flow — nowhere near half the share count yet.",
+     "source": "https://www.koreaherald.com/article/10845792"
+    },
+    {
+     "line": "SK hynix is the leading HBM supplier to Nvidia — the memory stacked next to every top AI chip",
+     "status": "holding",
+     "evidence": "Industry reports put SK hynix at roughly two-thirds of Nvidia's HBM4 orders, its largest customer (widely read as Nvidia) paid ₩35T in 9 months, and HBM4 becomes its main HBM product in Q4.",
+     "source": "https://www.koreajoongangdaily.com/business/sk-hynix-has-won-two-thirds-of-nvidias-next-gen-high-bandwidth-memory-orders-industry-sources/12030483"
+    }
+   ],
+   "bear": [
+    {
+     "line": "memory is a boom-bust business — a ~1× earnings multiple can simply mean the market expects today's profits to be the peak",
+     "status": "partly",
+     "evidence": "Morgan Stanley (Nov 11) warned of a 2028 profit cliff and cut memory targets, and TrendForce says mobile DRAM contract talks have stalled — but Q4 prices are still forecast to rise, so the peak is a warning, not yet a fact.",
+     "source": "https://eu.36kr.com/en/p/4064788364022914"
+    },
+    {
+     "line": "Leopold's fund lost 65% in Q3 2026, sold about half its public stocks in July, and the letter doesn't confirm it still holds SK hynix",
+     "status": "happening",
+     "evidence": "Reported: the fund took heavy losses on AI-infrastructure names including SK hynix and sold most of its public equity book to Citadel in July; no source this run confirms it still holds SK hynix.",
+     "source": "https://www.aichatdaily.com/ai-business/situational-awareness-sells-public-book-citadel-keeps-5b"
+    },
+    {
+     "line": "the stock already fell ~56% from its July high (₩2.34M → ₩1.03M) — this trade unwinds violently",
+     "status": "happening",
+     "evidence": "The selloff continued: shares fell ~20% in October, then 7.9% in Seoul on Nov 16 to ₩1,120,000 and the US ADR hit a post-listing low of ~$122 (vs a $149 listing price).",
+     "source": "https://fourweekmba.com/ai-samsung-sk-hynix-lose-93b-kospi-down-3-6-before-nvidia/"
+    },
+    {
+     "line": "Samsung and Micron are racing to catch up in HBM; losing Nvidia orders would hit prices and margins",
+     "status": "partly",
+     "evidence": "Samsung holds a reported 25–30% of Nvidia's HBM4 and all three makers are reported to have qualified, but no loss of Nvidia orders by SK hynix was found.",
+     "source": "https://wccftech.com/the-memory-industry-is-at-a-turning-point-with-hbm4/"
+    },
+    {
+     "line": "the letter's own risk: if governments slow AI ('pacing'), 2027 progress drops from ~3× to ~2× and memory demand with it",
+     "status": "partly",
+     "evidence": "Some signs: a US executive order sets a voluntary up-to-30-day pre-release review of frontier models and a bill would let DHS order an AI slowdown, but there is no mandated pause.",
+     "source": "https://www.rdworldonline.com/why-washington-wants-a-30-day-look-at-frontier-ai-before-it-ships-and-is-backing-a-voluntary-approach/"
+    },
+    {
+     "line": "Korean stock: won currency risk and North Korea/China geopolitics; the US ADR (SKHY) only listed in July 2026",
+     "status": "partly",
+     "evidence": "Foreign investors kept dumping Korean chip stocks (Samsung and SK hynix are ~85% of this year's net foreign selling; KOSPI fell below 5,000 on Nov 17), though the won was ~1,330/$ — stronger than mid-year.",
+     "source": "https://mbiz.heraldcorp.com/article/10941337"
+    }
+   ],
+   "breaks": [
+    {
+     "line": "Leopold Aschenbrenner's fund (Situational Awareness) publicly exits SK hynix or turns bearish on memory",
+     "triggered": false,
+     "evidence": "No public exit or bearish memory call found: the fund sold most of its public book to Citadel in July after heavy losses (SK hynix among them), but no report says it exited SK hynix or turned bearish on memory; US 13Fs don't show its Korean shares.",
+     "source": "https://www.aichatdaily.com/ai-business/situational-awareness-sells-public-book-citadel-keeps-5b"
+    },
+    {
+     "line": "memory (DRAM/HBM) prices fall for 2+ quarters in a row",
+     "triggered": false,
+     "evidence": "Prices are still rising: SK hynix's average DRAM price rose by a high-20s % in Q3 and TrendForce expects general DRAM contract prices up 10–15% in Q4 2026, though gains are narrowing.",
+     "source": "https://iconnect007.com/article/151792/ai-server-demand-drives-4q26-memory-price-increases-consumer-pressure-persists/151789/ein"
+    },
+    {
+     "line": "SK hynix loses its place as Nvidia's main HBM supplier",
+     "triggered": false,
+     "evidence": "Still Nvidia's main HBM supplier: reports give it about two-thirds of Nvidia's HBM4 volume versus 25–30% for Samsung.",
+     "source": "https://www.trendforce.com/news/2026/01/28/news-sk-hynix-reportedly-to-supply-about-two-thirds-of-nvidia-hbm4-samsung-targets-early-delivery/"
+    }
+   ],
+   "summary": "SK hynix just had a record quarter and is sold out for years, but the stock keeps falling as investors fear memory profits peak in 2027–28 and Leopold's fund no longer confirms it owns the shares."
+  },
   "AMZN": {
    "thesis": [
     {
      "line": "AWS: the first and the best cloud — nobody builds datacenters like Amazon",
      "status": "mixed",
-     "evidence": "AWS is still the biggest cloud (Synergy: 26% share vs Azure 19%, Google 16%) and grew 39% in Q3 2026, its fastest in nearly five years, but its share slipped from 28% at the end of Q1 as rivals grew faster.",
-     "source": "https://www.telecomtv.com/content/digital-platforms-services/ai-drives-cloud-services-sector-growth-to-55-in-q3-56566/amp/"
+     "evidence": "AWS is still the biggest cloud (Synergy Q3: 26% share vs Azure 19%, Google 16%) and grew 39%, but its share keeps slipping as rivals grow faster.",
+     "source": "https://www.telecomtv.com/content/digital-platforms-services/ai-drives-cloud-services-sector-growth-to-55-in-q3-56566/"
     },
     {
      "line": "AI compute: AWS datacenters and Trainium chips run frontier labs like Anthropic and OpenAI; Bedrock sells their models to every AWS customer",
      "status": "holding",
-     "evidence": "Anthropic committed to spend over $100B on AWS over 10 years (up to 5GW incl. Trainium), and OpenAI expanded its AWS deal by $100B including ~2GW of Trainium capacity.",
-     "source": "https://futurumgroup.com/insights/is-anthropics-100-billion-pact-for-aws-silicon-a-bargain-in-a-supply-constrained-market/"
+     "evidence": "Anthropic's amended S-1 shows about $110B of minimum compute commitments with Amazon, and AWS grew 39% to $46B with a $184B run rate.",
+     "source": "https://www.khaleejtimes.com/business/anthropic-ipo-prospectus-lays-bare-deep-dependence-on-big-tech-partners"
     },
     {
      "line": "Robotics: investing heavily, robots rolling out across its warehouses — the best at datacenters AND robotics",
      "status": "holding",
-     "evidence": "Amazon said its robotic-arm fleet doubled during 2026 and credits robotics for fulfillment savings; North America operating margin was 7.7% in Q3 2026 vs 4.5% a year earlier (Prime Day timing distorts the comparison).",
-     "source": "https://www.freightwaves.com/news/amazon-battles-freight-inflation-as-shipping-costs-jump-11-in-q3"
+     "evidence": "Amazon runs over 1 million warehouse robots, reportedly doubled its robotic-arm fleet in 2026, and Jassy said on the Q3 call that the impact will grow much larger over five years.",
+     "source": "https://tech-insider.org/amazon-1-million-robots-jassy-warehouse-jobs-five-years-2026/"
     },
     {
      "line": "Camillo: the 'ultimate beneficiary' of AI's next wave (efficiency + automation) — the essential infrastructure layer",
      "status": "holding",
-     "evidence": "AWS operating income rose to $17.8B from $11.4B, about 63% of Amazon's profit, and Amazon guided AWS growth above 40% in both 2027 and 2028.",
+     "evidence": "Q3 2026 operating margin was 13.9%, Amazon's highest ever; AWS sales rose 39% to $46B with a 38.7% operating margin.",
      "source": "https://aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report"
     },
     {
      "line": "Camillo: AI lifts several businesses at once — AWS, ads (better targeting), Trainium chips as an alternative to Nvidia",
      "status": "mixed",
-     "evidence": "AWS accelerated to 39%, but ad revenue grew 12% to $19.6B and missed estimates for the first time in seven quarters (Amazon blamed Prime Day timing).",
-     "source": "https://www.exchange4media.com/digital-news/amazon-ad-revenue-rises-12-to-196-billion-in-q3-misses-estimates-159654.html"
+     "evidence": "AWS accelerated, but ad revenue grew only 11% to $19.6B and missed estimates (Amazon blamed Prime Day timing and guides high-teens ad growth in Q4).",
+     "source": "https://www.mediapost.com/publications/article/419125/amazon-quarterly-ad-sales-rise-11-but-miss-targe.html"
     },
     {
      "line": "Camillo: Amazon reportedly owns ~15% of Anthropic — at a $1–2T Anthropic that stake alone dwarfs its ~$200B AI capex",
      "status": "mixed",
-     "evidence": "Anthropic's S-1 confirms Amazon owns 14.7% after the IPO, but at the ~$1.5T IPO valuation that stake (~$220B on paper) is roughly equal to, not far larger than, the ~$220B 2026 capex; Amazon booked $62.9B of mostly-Anthropic gains in 9 months.",
-     "source": "https://fortune.com/2026/11/19/anthropic-ipo-amazon-google-stake-windfall-nonvoting/"
+     "evidence": "Amazon will own about 14.7% of Anthropic (nonvoting) after the IPO; at the ~$1.5T IPO valuation that is worth roughly the size of 2026's ~$220B capex — large, but not 'dwarfing' it.",
+     "source": "https://techcrunch.com/2026/10/27/vcs-will-make-billions-on-anthropics-ipo-but-amazon-is-set-to-make-much-much-more/"
     },
     {
      "line": "Camillo: the market fears the capex; he thinks Amazon is spending too LITTLE on AI",
      "status": "mixed",
-     "evidence": "The market still punished the spending (shares fell ~7% after hours on Q3 with capex held at ~$220B), while AWS's acceleration and >40% growth guide support the view that demand outruns capacity; no decisive evidence either way.",
-     "source": "https://aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report"
+     "evidence": "The market still punishes the spending (shares fell after Q3 as trailing free cash flow hit −$42.4B), while AWS growth accelerating to 39% supports the demand side; no decisive evidence either way.",
+     "source": "https://axios.com/2026/10/29/amazon-stock-earnings-ai"
     }
    ],
    "bear": [
     {
      "line": "capex is enormous — ~$220B this year and 'meaningfully more' in 2027, free cash flow reportedly ≈−$42B over 12 months; it only pays if AI demand keeps up",
      "status": "happening",
-     "evidence": "Trailing-12-month free cash flow was −$42.4B vs +$14.8B a year earlier, Q3 cash capex ran about $76B, and Amazon borrowed $48.1B.",
-     "source": "https://cryptobriefing.com/amazon-free-cash-flow-ai-spending/"
+     "evidence": "Free cash flow was −$42.4B over the 12 months to Sept 30, 2026, vs +$14.8B a year earlier, with 2026 capex still ~$220B.",
+     "source": "https://axios.com/2026/10/29/amazon-stock-earnings-ai"
     },
     {
      "line": "cloud rivals: Azure and Google Cloud are fighting hard for AI workloads; AWS's lead is not guaranteed",
      "status": "happening",
-     "evidence": "In the Sept quarter Azure grew 48% and Google Cloud 103% vs AWS 39%, and AWS's market share slipped from 28% (Q1) to 26%.",
+     "evidence": "In Q3, Azure grew 48% and Google Cloud 103% vs AWS 39%; Synergy shows share moving toward Google.",
      "source": "https://tech-insider.org/cloud-market-share-aws-azure-google-cloud-q3-2026-growth-gap-2026/"
     },
     {
      "line": "Trainium vs Nvidia/Google TPUs: if customers prefer other chips, part of the datacenter build is stranded",
      "status": "not_happening",
-     "evidence": "No sign of stranded Trainium capacity found: OpenAI committed to ~2GW of Trainium and Anthropic's AWS deal includes Trainium3 capacity.",
-     "source": "https://www.hpcwire.com/aiwire/2026/02/27/openai-and-amazon-announce-strategic-partnership/"
+     "evidence": "No sign of stranded Trainium capacity found; Anthropic's filing shows ~$110B committed to Amazon compute.",
+     "source": "https://www.khaleejtimes.com/business/anthropic-ipo-prospectus-lays-bare-deep-dependence-on-big-tech-partners"
     },
     {
      "line": "Anthropic is multi-cloud (Google TPUs, Microsoft Azure too), so AWS doesn't capture all of its growth",
      "status": "happening",
-     "evidence": "Anthropic's filing lists compute commitments of $111.1B with Google and $31.4B with Microsoft alongside $110B with Amazon.",
-     "source": "https://thenextweb.com/news/anthropic-ipo-prospectus-42bn-loss-518bn-compute"
+     "evidence": "Anthropic's amended S-1 lists minimum commitments of ~$121.3B with Google and ~$44.9B with Microsoft alongside ~$110B with Amazon.",
+     "source": "https://cryptobriefing.com/anthropic-compute-commitments-microsoft-google-ipo/"
     },
     {
      "line": "robotics is still execution risk — the Blue Jay warehouse robot was dropped within six months; the big savings are analyst forecasts",
      "status": "partly",
-     "evidence": "The robot fleet is growing, but Amazon does not break out robotics savings, so how much of the margin gain comes from robots is still an estimate.",
-     "source": "https://www.freightwaves.com/?p=584625"
+     "evidence": "The robot fleet is growing, but Amazon does not break out robotics savings, so the payoff is still largely an estimate.",
+     "source": "https://tech-insider.org/amazon-1-million-robots-jassy-warehouse-jobs-five-years-2026/"
     },
     {
      "line": "AI shopping agents (OpenAI, Perplexity) could bypass Amazon search and its ads business",
      "status": "partly",
-     "evidence": "Jassy says outside AI shopping agents are not meaningfully hurting ads and Amazon blocked Meta's agent from its marketplace, but Q3 ads still missed estimates.",
-     "source": "https://www.adweek.com/commerce/amazon-says-external-ai-agents-arent-hurting-its-ad-business/"
+     "evidence": "ChatGPT and Perplexity push agentic shopping, but Amazon blocks outside agents and is suing Perplexity; Q3 ads missed estimates. Coverage found is mostly from the 2025 season.",
+     "source": "https://fortune.com/2025/11/27/ai-shopping-bots-holiday-gifts-ecommece-amazon-rufus-google-chatgpt-agents/"
     },
     {
      "line": "retail is low-margin and exposed to tariffs and consumer slowdowns; the FTC antitrust case is still live",
      "status": "partly",
-     "evidence": "Retail margins improved, but shipping costs rose ~11% in Q3 and surcharges don't fully offset them; the FTC case was set for an October 2026 trial and I found no current resolution.",
-     "source": "https://www.freightwaves.com/news/amazon-battles-freight-inflation-as-shipping-costs-jump-11-in-q3"
+     "evidence": "North America margin improved to 7.7%, but the FTC monopolization case is live — the judge refused to delay the trial set for March 29, 2027.",
+     "source": "https://pymnts.com/cpi-posts/amazon-loses-bid-to-delay-ftc-antitrust-trial-as-california-case-looms"
     },
     {
      "line": "you already own Amazon inside both index funds, plus indirectly via Anthropic — the satellite adds on top",
      "status": "happening",
-     "evidence": "Structural fact: Amazon will own 14.7% of Anthropic post-IPO, so an Amazon satellite also adds Anthropic exposure on top of index-fund holdings.",
-     "source": "https://techcrunch.com/2026/11/17/amazon-and-google-will-together-own-nearly-30-of-anthropic-after-its-ipo/"
+     "evidence": "Structural fact: Amazon will own about 14.7% of Anthropic after its IPO, so an Amazon satellite adds Anthropic exposure on top of index-fund holdings.",
+     "source": "https://techcrunch.com/2026/10/27/vcs-will-make-billions-on-anthropics-ipo-but-amazon-is-set-to-make-much-much-more/"
     },
     {
      "line": "AWS growth trails Azure and Google Cloud for 4+ quarters in a row",
      "status": "happening",
-     "evidence": "AWS grew slower than both Azure and Google Cloud four quarters running: Q4'25 24% vs 39%/48%, Q1'26 28% vs 40%/63%, Q2'26 37% vs 43%/82%, Q3'26 39% vs 48%/103% (sources: TechTarget, Fool, UpperEdge, tech-insider).",
+     "evidence": "Q3 2026 was another quarter of AWS (39%) trailing Azure (48%) and Google Cloud (103%), extending a run reported across the past four quarters.",
      "source": "https://tech-insider.org/cloud-market-share-aws-azure-google-cloud-q3-2026-growth-gap-2026/"
     },
     {
      "line": "Anthropic or OpenAI move their main compute off AWS",
      "status": "not_happening",
-     "evidence": "No move off AWS: Anthropic committed $100B+ over 10 years to AWS and OpenAI expanded its AWS deal by $100B.",
-     "source": "https://www.constellationr.com/insights/news/anthropic-amazon-links-tighten-anthropic-spend-100-billion-over-10-years-aws-capacity"
+     "evidence": "No move off AWS: Anthropic's filing shows ~$110B of minimum compute commitments with Amazon.",
+     "source": "https://www.thestar.com.my/tech/tech-news/2026/09/30/exclusive-anthropic-ipo-prospectus-lays-bare-deep-dependence-on-big-tech-partners"
     },
     {
      "line": "robotics spend never shows up as better retail margins",
      "status": "not_happening",
-     "evidence": "North America retail margin was 7.7% in Q3 2026 vs 4.5% a year earlier, with Amazon crediting robotics for lower fulfillment costs.",
-     "source": "https://www.freightwaves.com/?p=584625"
+     "evidence": "North America operating margin rose to 7.7% from 4.5% and segment income rose 82%, though Prime Day timing and missing robotics disclosure blur how much is from robots.",
+     "source": "https://aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report"
     },
     {
      "line": "free cash flow stays deeply negative (reported ≈−$42B over 12 months on ~$220B capex) with no AWS acceleration to show for it",
      "status": "partly",
-     "evidence": "FCF is deeply negative (−$42.4B TTM), but AWS did accelerate to 39%, so the 'no acceleration' half of the condition is not met.",
-     "source": "https://political.org/2026/10/29/amazon-posts-negative-free-cash-flow-of-42-4-billion-as-ai-spending-surges-holds-2026-capex-at-about-220-billion/"
+     "evidence": "Free cash flow is deeply negative (−$42.4B TTM), but AWS did accelerate to 39%, so the 'no acceleration' half isn't met.",
+     "source": "https://www.fierce-network.com/cloud/aws-revenue-grew-nearly-40-q3-it-wasnt-enough-investors"
     }
    ],
    "breaks": [
     {
      "line": "Chris Camillo publicly sells out of Amazon or turns bearish on it",
      "triggered": false,
-     "evidence": "Still bullish: on 26 Oct 2026 he posted that he had added to Amazon (and Bloom Energy); in May he said ~70% of his portfolio was in Amazon stock and options. No sale or bearish turn found since.",
-     "source": "https://x.com/ChrisCamillo/status/2114744921588441402"
+     "evidence": "No report found of Camillo selling Amazon or turning bearish; the latest dated coverage has him ~70% in Amazon via leveraged options, calling it AI's 'ultimate beneficiary'.",
+     "source": "https://247wallst.com/investing/2026/05/29/investor-goes-70-into-amazon-with-leveraged-options-calls-amazon-ultimate-beneficiary-of-ai/"
     }
    ],
-   "summary": "Your sell rule is now Chris Camillo: he added to Amazon on 26 Oct and hasn't turned bearish, so no sell signal. Your old rules are now watch items — AWS has grown slower than Azure and Google Cloud for four straight quarters, and free cash flow is −$42B."
+   "summary": "Amazon's business is strong (record 13.9% margin, AWS +39%) and Camillo is still on board, but cash flow is −$42B and AWS keeps losing ground to faster-growing Azure and Google Cloud."
   },
   "ANT": {
    "thesis": [
     {
      "line": "THE best AI models (Fable, Opus)",
      "status": "mixed",
-     "evidence": "Contested: Google says Gemini 4 Neon (Nov 18) beats Claude Opus 5.5 on most benchmarks and Gemini 4 Carbon tops MathArena, while Claude Fable 5.2 still leads the agent arena and coding indices (secondary sources).",
-     "source": "https://officechai.com/ai/gemini-4-neon-benchmarks/"
+     "evidence": "Contested, per third-party (secondary) reports: Gemini 4 Carbon led the Artificial Analysis index on Nov 2 and tops Vending-Bench 2, while a Nov 19 snapshot reportedly put Claude Fable 5.2 first (65 vs 62 for GPT-6 Astra).",
+     "source": "https://smartscope.blog/en/blog/gemini-4-carbon-claude-fable-5-2-gpt-2026/"
     },
     {
      "line": "huge runway: fewer than 1% of Fortune 500 companies pay it >$1M/month (your figure, unverified)",
      "status": "mixed",
-     "evidence": "The Fortune 500 figure could not be verified this run; the filing shows top five customers at ~25% of revenue with none above 10%, which doesn't confirm or refute the runway claim.",
-     "source": "https://fourweekmba.com/ai-anthropics-top-5-customers-make-up-about-25-of-revenue/"
+     "evidence": "The Fortune 500 figure could not be verified from any source this run; it remains the owner's unverified number.",
+     "source": "https://sacra.com/c/anthropic"
     },
     {
      "line": "more of corporate America will inevitably pay for the AI efficiency gains",
      "status": "holding",
-     "evidence": "Run-rate revenue reached ~$81B at end-October per the amended S-1, up from ~$9B at end-2025, and Menlo puts Anthropic at 55% of enterprise LLM API spend (Menlo is an Anthropic investor).",
+     "evidence": "Run-rate revenue reached ~$81B at end-October, up $10B from September, per the second S-1 amendment; Q3 GAAP revenue was ~$17B.",
      "source": "https://247wallst.com/investing/2026/11/11/anthropic-says-its-revenue-run-rate-jumped-to-an-81-billion-run-rate/"
+    },
+    {
+     "line": "Leopold: revenue run-rate grew ~80× in 22 months, from ~$1B to ~$81B (Oct 2026)",
+     "status": "holding",
+     "evidence": "The Nov 10 S-1 amendment puts run-rate revenue at about $81B at end-October 2026, consistent with the ~$1B → ~$81B claim.",
+     "source": "https://247wallst.com/investing/2026/11/11/anthropic-says-its-revenue-run-rate-jumped-to-an-81-billion-run-rate/"
+    },
+    {
+     "line": "Leopold: each gigawatt of compute earns ~$24B of revenue on ~$14B of compute cost — ~$10B profit per GW across 7–9 GW",
+     "status": "mixed",
+     "evidence": "Not verifiable from filings; Q3 swung to a $567M operating loss partly from ~$5B of high-cost short-term compute, while Anthropic's own adjusted operating income was $2.46B.",
+     "source": "https://fourweekmba.com/ai-anthropic-files-q3-17b-revenue-567m-operating-loss/"
+    },
+    {
+     "line": "Leopold: only ~$71B of its ~$900B compute commitments is due in the next 12 months vs an $81B run-rate — 'revenue barely has to grow'",
+     "status": "mixed",
+     "evidence": "Total compute commitments of ~$895B are reported from the filing, but the ~$71B 12-month figure was not confirmed this run.",
+     "source": "https://www.neoteo.com/en/anthropic-reports-16956b-in-q3-revenue-and-8954b-in-commitments"
+    },
+    {
+     "line": "Leopold: AI is speeding up AI research itself (METR: ~1.9× its pre-Oct-2025 pace), and the best lab captures most of it",
+     "status": "holding",
+     "evidence": "METR's Nov 5 assessment estimated Anthropic's AI R&D pace at ~1.9× its pre-Oct-2025 rate (95% CI 1.5–2.8×), attributing roughly 80% to AI; it covers one lab only.",
+     "source": "https://letsdatascience.com/news/metr-estimates-anthropics-ai-capability-progress-has-roughly-e64b77bb"
+    },
+    {
+     "line": "Leopold: 'highly bullish at the IPO price' — even from a blank slate it would be his fund's largest position",
+     "status": "mixed",
+     "evidence": "Reports say the fund kept its ~$5B Anthropic stake (its largest) when it sold its public book in July, but no fresh statement from Leopold was found in the last ~35 days.",
+     "source": "https://www.aichatdaily.com/ai-business/situational-awareness-sells-public-book-citadel-keeps-5b"
     }
    ],
    "bear": [
     {
      "line": "the 'best model' lead changes hands every few months (OpenAI, Google), and cheap open-weight models push prices down",
      "status": "happening",
-     "evidence": "Google launched Gemini 4 Neon on Nov 18 claiming wins over Claude Opus 5.5 on most benchmarks — the lead is actively contested.",
-     "source": "https://officechai.com/ai/gemini-4-neon-benchmarks/"
+     "evidence": "The lead is actively changing hands: Gemini 4 Carbon topped the Artificial Analysis index on Nov 2, with Claude reportedly back on top by Nov 19; Google launched Carbon at a $2/$10 intro price vs $4/$20 for Opus 5.5.",
+     "source": "https://smartscope.blog/en/blog/gemini-4-carbon-claude-fable-5-2-gpt-2026/"
     },
     {
      "line": "huge compute bills — tens of billions committed to Google, Amazon, Microsoft; not expected profitable until ~2028, so more cash burn and possible new shares",
-     "status": "partly",
-     "evidence": "The filing shows $265B–$518B of compute commitments and a 2025 operating loss of $8.1B, but the H1 2026 operating loss narrowed to $693M and press reports adjusted operating profit; the IPO did issue new shares.",
-     "source": "https://datacenterdynamics.com/en/news/anthropic-files-s-1-for-ipo-with-417bn-in-compute-commitments"
+     "status": "happening",
+     "evidence": "Q3 swung to a $567M operating loss (net loss ~$23B, mostly non-cash), compute commitments total ~$895B, and the IPO issued new shares.",
+     "source": "https://northeasttimes.com/2026/11/02/anthropic-s-amended-ipo-filing-shows-567-million-operating-loss-on-17-billion/"
     },
     {
      "line": "a big slice of revenue reportedly comes from a few customers (coding tools like Cursor, GitHub Copilot)",
      "status": "partly",
-     "evidence": "Two unnamed customers were 12% of revenue each in 2025; by the nine months to Sept 2026 the top five were ~25% with none above 10% — concentration exists but is easing.",
+     "evidence": "Two unnamed customers were 12% of revenue each in 2025; in the nine months to Sept 2026 the top five were ~25% with none above 10% — concentration exists but is easing.",
      "source": "https://officechai.com/ai/just-2-customers-accounted-for-25-of-anthropics-revenue-its-ipo-prospectus-says/"
     },
     {
      "line": "fresh AI IPO: high price vs revenue, big swings; insider lockup likely ends ~May 2027 (selling pressure)",
      "status": "happening",
-     "evidence": "IPO valued it around $1.5T (~18x an $81B run rate); shares opened 34% above the $83 IPO price at $111.50 then fell to close at $97.17 on day one.",
-     "source": "https://fourweekmba.com/ai-anthropic-closes-day-one-at-97-17-up-17-from-83-ipo/"
+     "evidence": "Priced at $83, opened at $111.50 on Nov 19 and was ~$99 by Nov 20; reported lockups release in stages through mid-May 2027.",
+     "source": "https://www.fool.com/investing/2026/11/19/why-anthropic-stock-is-up-today/"
     },
     {
      "line": "public benefit company: its trust can put safety ahead of shareholders",
      "status": "not_happening",
-     "evidence": "No reported instance this run of the trust overriding shareholder interests since listing; it remains a structural risk only.",
-     "source": "https://euronews.com/2026/09/29/anthropic-ipo-filing-warns-ai-may-pose-existential-risks-to-humanity"
+     "evidence": "No reported case of the Long-Term Benefit Trust overriding shareholders since listing; it can appoint a board majority, a structural risk only.",
+     "source": "https://dealroom.co/news/other-ylamth-anthropics-ipo-set-to-test-external-trust-with-power-over-board/"
     },
     {
      "line": "overlaps your Amazon bet — Amazon owns a big stake and earns from it through AWS",
      "status": "happening",
-     "evidence": "Amazon owns 14.7% of Anthropic post-IPO and Anthropic has ~$110B of compute commitments with Amazon, so the two bets overlap.",
-     "source": "https://techcrunch.com/2026/11/17/amazon-and-google-will-together-own-nearly-30-of-anthropic-after-its-ipo/"
+     "evidence": "Amazon will hold about 14.7% of Anthropic after the IPO and Anthropic has ~$110B of compute commitments with Amazon, so the two bets overlap.",
+     "source": "https://techcrunch.com/2026/10/27/vcs-will-make-billions-on-anthropics-ipo-but-amazon-is-set-to-make-much-much-more/"
+    },
+    {
+     "line": "the '$10B profit per GW' counts compute only — before researcher pay, sales and overhead; Q3 2026 was a $567M operating loss under standard accounting",
+     "status": "happening",
+     "evidence": "Confirmed: the amended S-1 shows a $567M GAAP operating loss in Q3 2026, largely from ~$5B of short-term compute plus a ~$2B non-cash donation-matching charge.",
+     "source": "https://www.newsbytesapp.com/news/business/anthropic-s-q3-17b-revenue-comes-with-567m-loss/story"
+    },
+    {
+     "line": "compute bills average ~$117B a year from late 2027 — about 44% above today's run-rate, so revenue DOES have to keep growing",
+     "status": "partly",
+     "evidence": "Commitments grew to ~$895B (from ~$417B earlier in 2026), so revenue must keep compounding; the ~$117B/yr figure was not checked this run and growth is still strong today.",
+     "source": "https://www.neoteo.com/en/anthropic-reports-16956b-in-q3-revenue-and-8954b-in-commitments"
+    },
+    {
+     "line": "the $81B run-rate reportedly counts ~$8B of cloud partners' share gross (OpenAI's revenue chief) — a run-rate is not booked revenue",
+     "status": "happening",
+     "evidence": "Anthropic books cloud-partner sales gross (partner cuts as expenses) and run-rate is 28-day usage ×13; Q3 booked revenue was ~$17B vs a ~$71B end-September run-rate.",
+     "source": "https://aiweekly.co/alerts/anthropic-books-gross-cloud-sales-openai-only-its-net-share"
+    },
+    {
+     "line": "Leopold isn't neutral here: Anthropic is his fund's largest holding by a wide margin, and one write-up reports personal ties to Anthropic's leadership",
+     "status": "happening",
+     "evidence": "Reports put the fund's Anthropic stake at ~$5B, about 20% of assets and its largest holding; the personal-ties claim was not checked.",
+     "source": "https://www.aichatdaily.com/ai-business/situational-awareness-sells-public-book-citadel-keeps-5b"
     }
    ],
    "breaks": [
     {
      "line": "revenue growth slows sharply for 2+ quarters",
      "triggered": false,
-     "evidence": "Growth has not slowed: run rate rose from $71B (Sept 30) to $81B (Oct 31), +14% in one month, though the prospectus expects growth to decline over time.",
+     "evidence": "Growth has not slowed sharply: run-rate rose from ~$71B to ~$81B in October and Q3 revenue was up ~1,127% year over year.",
      "source": "https://247wallst.com/investing/2026/11/11/anthropic-says-its-revenue-run-rate-jumped-to-an-81-billion-run-rate/"
     },
     {
      "line": "big enterprise customers switch to a rival model",
      "triggered": false,
-     "evidence": "No reported large enterprise defections; Menlo's Nov 2026 report shows Anthropic's enterprise API spend share rising from 40% to 55%.",
-     "source": "https://menlovc.com/wp-content/uploads/2026/11/menlo_ventures_enterprise_ai_report-2026-110326.pdf"
+     "evidence": "No reported large enterprise defections found; one undated report says OpenAI is winning back some enterprise users, and switching is costly.",
+     "source": "https://venturebeat.com/vb-pulse-agentic-orchestration-report-september-2026"
     },
     {
      "line": "a rival model is clearly better for a year or more",
      "triggered": false,
-     "evidence": "Gemini 4 claims benchmark wins only since November 18, 2026, and Claude still leads some agent/coding rankings — nowhere near a year of clear rival superiority.",
-     "source": "https://letsdatascience.com/news/gemini-4-carbon-tops-matharena-but-costs-far-more-than-gpt-6-6fee18b2"
+     "evidence": "Gemini 4 claims some benchmark leads only since mid-November 2026, and rankings flip between snapshots — nowhere near a year of clear rival superiority.",
+     "source": "https://tech-insider.org/llm-leaderboard-claude-opus-5-5-gpt-6-1-sol-gemini-4-argon-2026/"
+    },
+    {
+     "line": "Leopold's fund (Situational Awareness) sells out of Anthropic or turns bearish on it (a routine trim doesn't count)",
+     "triggered": false,
+     "evidence": "No report of the fund selling Anthropic or turning bearish; it reportedly kept the stake while selling its public book.",
+     "source": "https://www.aichatdaily.com/ai-business/situational-awareness-sells-public-book-citadel-keeps-5b"
+    },
+    {
+     "line": "a severe AI accident leads to an extended government shutdown of frontier AI work",
+     "triggered": false,
+     "evidence": "No government shutdown of frontier AI: US policy is a voluntary pre-release review of up to 30 days.",
+     "source": "https://www.rdworldonline.com/why-washington-wants-a-30-day-look-at-frontier-ai-before-it-ships-and-is-backing-a-voluntary-approach/"
     }
    ],
-   "summary": "Revenue keeps compounding (≈$81B run rate, 55% of enterprise API spend), but the stock was priced around $1.5T after a volatile debut, Google's new Gemini 4 is challenging the model lead, and compute commitments run into the hundreds of billions."
+   "summary": "Revenue keeps compounding (≈$81B run-rate) and no sell rule fired, but the stock is volatile after its IPO, Q3 swung to an operating loss, Google is contesting the model lead, and compute commitments approach $900B."
+  },
+  "PLTR": {
+   "thesis": [],
+   "bear": [],
+   "breaks": [],
+   "summary": "No thesis, bear case or sell rule has been written for Palantir yet, so there is nothing to judge this month."
   }
  }
 }
