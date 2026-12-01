@@ -222,7 +222,7 @@ assert "unavailable" in sg.line("X", c8, None)[0]
 assert "not warmed" in "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA",
                                                      "n": 120, "fx": None}))
 b8 = sg.block({"AAA": c8, "BBB": {"name": "B"}}, {"AAA": {"young": 3, "tape": "AAA"}})
-assert "DANNY + WHALE SIGNALS" in b8[1] and "only ⤴ breakout+🐳 beat" in b8[-1] and "none beat" in b8[-1]
+assert "DANNY + WHALE SIGNALS" in b8[1] and "🕳⤴ vol-hole breakout (+0.6)" in b8[-1] and "none beat" in b8[-1]
 assert any("B</b> — signal unavailable" in x for x in b8), "missing read = unavailable"
 assert sg.block({}, {}) == []
 # read(): real engine on synthetic bars (offline); a twin tape sets fx
@@ -343,6 +343,21 @@ finally:
 assert "brk" in r8
 assert sg.tag({"young": 5}) == "chart: too new" and sg.tag(None) == "signal n/a"
 assert sg.tag(_rd(1)) == "chart: hold 🐳 · ⤴ breakout 01 Jan", sg.tag(_rd(1))
+# 🕳⤴ volatility-hole breakout: dated tag + block line, never raises
+vr = dict(_rd(9), vh={"ago": 2, "date": D0, "level": 250.0, "down": True})
+vr["brk"] = None
+assert sg.tag(vr) == "chart: hold 🐳 · 🕳⤴ vol-hole 01 Jan", sg.tag(vr)
+vl = "\n".join(sg.line("AAA", {"name": "A"}, dict(vr, tape="AAA", n=900)))
+assert "🕳⤴ vol-hole breakout on 01 Jan (2 sessions ago), above 250.00 — after a decline" in vl, vl
+assert sg.vh_breakouts([]) is None and sg.vh_breakouts(None) is None
+# V5 shipped it (fwd60 excess A +0.68 · B +0.60; schedule a wash): a fresh
+# vol-hole breakout raises the 🚨 alert with its own base rates
+va = sg.alerts(s8, {"AAA": dict(vr, vh=dict(vr["vh"], ago=0))}, exp=EXP)
+assert va[0].startswith("🚨 <b>A &amp; Co 🕳⤴ vol-hole breakout</b>"), va[0]
+assert "Buy this month's A &amp; Co amount" in va[1] and "typically +7%" in va[2], va
+assert sg.alerts(s8, {"AAA": vr}) == [], "an old vol-hole breakout stays in the block"
+both = sg.alerts(s8, {"AAA": dict(_rd(0), vh={"ago": 0, "date": D0, "level": 240.0, "down": False})}, exp=EXP)
+assert "⤴ breakout+🐳 + 🕳⤴ vol-hole breakout" in both[0] and len(both) == 3, both
 print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
 
 # [9] Telegram split: the full message runs past 4096 chars now; parts

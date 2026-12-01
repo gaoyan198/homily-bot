@@ -62,6 +62,7 @@ sys.path.append(os.path.join(HERE, "archive"))   # append: root names win
 
 from homily_danny import danny_signal               # noqa: E402
 import homily_breakout                              # noqa: E402
+from homily_vol import find_hole                    # noqa: E402
 from homily_data import fetch_daily                 # noqa: E402
 
 MIN_BARS = 75        # whale_read needs DIP_WIN 60 + SHELF_LOOK 10 + 5
@@ -105,7 +106,7 @@ def read(tk, cfg, fetch=fetch_daily, today=None):
         fx = lb[-1][4] / bars[-1][4]
     sig = danny_signal(tk, bars)
     return {"sig": sig, "tape": tape, "n": len(bars), "fx": fx,
-            "brk": breakouts(bars)}
+            "brk": breakouts(bars), "vh": vh_breakouts(bars)}
 
 
 def breakouts(bars, look=BRK_LOOK):
@@ -118,6 +119,28 @@ def breakouts(bars, look=BRK_LOOK):
             if homily_breakout.breakout_today(pre):
                 return {"ago": k, "date": pre[-1][0],
                         "level": homily_breakout._r0(pre[:-1])}
+    except Exception:                             # noqa: BLE001
+        pass
+    return None
+
+
+def vh_breakouts(bars, look=BRK_LOOK):
+    """-> the most recent volatility-hole breakout (Danny's 'most crucial'
+    signal: first close above an in-force hole's upper boundary) in the last
+    `look` sessions as {"ago", "date", "level": upper boundary, "down": hole
+    formed after a decline = his bottoming case}, or None. Never raises.
+    Information only unless signal_backtest.py V5 ships it to the alert."""
+    try:
+        def st(k):
+            h = find_hole(bars[:len(bars) - k]) if k < len(bars) else None
+            return h
+        nxt = st(0)
+        for k in range(look):
+            cur, nxt = nxt, st(k + 1)
+            if (cur and cur.status == "BREAKOUT"
+                    and not (nxt and nxt.status == "BREAKOUT")):
+                return {"ago": k, "date": bars[len(bars) - 1 - k][0],
+                        "level": cur.upper, "down": cur.trend_before == "DOWN"}
     except Exception:                             # noqa: BLE001
         pass
     return None
@@ -177,6 +200,13 @@ def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
                      f"⤴ breakout+🐳 on {b['date']:%d %b} ({b['ago']} "
                      f"session{'s' if b['ago'] > 1 else ''} ago, above {lvl})")
     extra = (tape + warm).lstrip(" ·")
+    v = r.get("vh")
+    if v:
+        lvl = f"{'≈' if fx else ''}{_g(conv(v['level']))}"
+        when = ("at the last close" if v["ago"] == 0 else
+                f"on {v['date']:%d %b} ({v['ago']} session{'s' if v['ago'] > 1 else ''} ago)")
+        parts.append(f"🕳⤴ vol-hole breakout {when}, above {lvl}"
+                     + (" — after a decline (Danny's bottoming case)" if v["down"] else ""))
     return ([f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
              f"  <i>{esc(note)}</i>"]
             + ([f"  <i>{extra}</i>"] if extra else []))
@@ -193,6 +223,9 @@ def tag(r):
     b = r.get("brk")
     if b:
         out += f" · ⤴ breakout {b['date']:%d %b}"
+    v = r.get("vh")
+    if v:
+        out += f" · 🕳⤴ vol-hole {v['date']:%d %b}"
     return out
 
 
@@ -204,12 +237,14 @@ def block(sats, reads, today=None):
     out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
     for tk, c in sats.items():
         out += line(tk, c, reads.get(tk), today=today)
-    out.append("<i>10y test: only ⤴ breakout+🐳 beat an ordinary day (+1.6 "
-               "pts over 3 months), and none beat buying on a schedule.</i>")
+    out.append("<i>10y test: ⤴ breakout+🐳 (+1.6 pts over 3 months) and 🕳⤴ "
+               "vol-hole breakout (+0.6) beat an ordinary day; none beat buying "
+               "on a schedule.</i>")
     return out
 
 
 EXPECT_FILE = os.path.join(HERE, "signal_expectations.json")
+VH_GOOD, VH_DUD = 7.0, -0.8   # V5 fwd60 medians: universe A / B (2026-12-01)
 
 
 def load_expectations(path=EXPECT_FILE):
@@ -242,7 +277,9 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
     failed run loses that day's alert; the dated ⤴ note in the 📡 block
     still shows it for 10 sessions.
 
-    BREAKOUT ONLY (signal_backtest.py: breakout +1.6 / +4.6 pts fwd60 vs
+    ⤴ BREAKOUT and, since V5 (2026-12-01), 🕳⤴ VOL-HOLE BREAKOUT (+0.68 /
+    +0.60 pts fwd60, schedule a wash). Not the whale-dip
+    (signal_backtest.py: breakout +1.6 / +4.6 pts fwd60 vs
     any day, whale-dip +0.4 / −2.5; an equal-weight alert was shipped and
     reverted the same day). Each alert carries (owner 2026-11-30) clear
     ACTIONS — consistent with the tests: this month's planned buy if not
@@ -259,15 +296,20 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
         r = reads.get(tk)
         if not isinstance(r, dict) or "sig" not in r:
             continue
-        b = r.get("brk")
-        if not (b and b["ago"] == 0 and
-                (today is None or (today - b["date"]).days <= 1)):
+        fresh = lambda ev: bool(ev and ev["ago"] == 0 and (
+            today is None or (today - ev["date"]).days <= 1))
+        b = r.get("brk") if fresh(r.get("brk")) else None
+        v = r.get("vh") if fresh(r.get("vh")) else None
+        if not (b or v):
             continue
         conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
         ap = "≈" if r.get("fx") else ""
-        level = f"{ap}{_g(conv(b['level']))}"
+        ev = b or v
+        level = f"{ap}{_g(conv(ev['level']))}"
         nm = esc(c.get("name", tk))
-        out.append(f"🚨 <b>{nm} ⤴ breakout+🐳</b> — {b['date']:%a %d %b} "
+        what = " + ".join(w for w, on in (("⤴ breakout+🐳", b),
+                                           ("🕳⤴ vol-hole breakout", v)) if on)
+        out.append(f"🚨 <b>{nm} {what}</b> — {ev['date']:%a %d %b} "
                    f"close above {level}, now {_g(conv(r['sig'].chips.last))}")
         if c.get("index"):
             out.append(f"  👉 Nothing extra — your −10% rule decides {nm} buys.")
@@ -278,8 +320,13 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
             out.append(f"  👉 <b>Buy this month's {nm} amount in {session} US "
                        "session</b> if you haven't yet. No extra money.")
         g = groups.get("index" if c.get("index") else "good")
-        if g:
+        if b and g:
             out += _expect(g, level, None if c.get("index") else groups.get("dud"))
+        elif v and not c.get("index"):
+            # signal_backtest.py V5 (2026-12-01), fwd60 medians after a VH
+            out.append(f"  📈 Past 10y: 3 months on typically {VH_GOOD:+.0f}% "
+                       f"(if it turns out a dud: {VH_DUD:+.0f}%). Small edge — "
+                       "don't wait for one.")
     return out
 
 
