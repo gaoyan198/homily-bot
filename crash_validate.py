@@ -141,7 +141,10 @@ s7 = tc.score(ok7["stocks"]["AAA"])
 assert (s7["bull"], s7["bear"], s7["met"]) == (10, 2, []) and "🟢 HOLD" in s7["verdict"]
 assert "WATCH" in tc.score(_doc(t=("holding", "weakening"))["stocks"]["AAA"])["verdict"]
 assert "CONSIDER SELLING" in tc.score(_doc(t=("mixed", "weakening"))["stocks"]["AAA"])["verdict"], "bull 3"
-assert "CONSIDER SELLING" in tc.score(_doc(r=("happening", "partly"))["stocks"]["AAA"])["verdict"], "bear 8"
+assert "WATCH" in tc.score(_doc(r=("happening", "partly"))["stocks"]["AAA"])["verdict"], \
+    "bear 8 vs bull 10: a strong thesis is not red (owner 2026-12-01)"
+assert "risks outweigh" in tc.score(_doc(t=("holding", "mixed"), r=("happening", "happening"))["stocks"]["AAA"])["verdict"], \
+    "bear 10 > bull 8 -> red"
 assert "🚨 SELL" in tc.score(_doc(trig=True)["stocks"]["AAA"])["verdict"], \
     "a met sell condition overrides even a perfect bull score"
 bad = _doc(); bad["stocks"]["AAA"]["thesis"][0]["line"] = "t1 (reworded)"
