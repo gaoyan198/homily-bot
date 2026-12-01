@@ -158,8 +158,13 @@ def merge_watch(scores, watch):
         return scores
     out = dict(scores, stocks=dict(scores.get("stocks") or {}))
     for tk, rows in (watch.get("stocks") or {}).items():
-        if tk in out["stocks"] and rows:
-            out["stocks"][tk] = dict(out["stocks"][tk], breaks=rows,
+        st = out["stocks"].get(tk)
+        # only when both judged the SAME sell rules: a weekly check written
+        # before the owner edited breaks_if must not overwrite the newer
+        # monthly rows (2026-11-30: stale ANT rows blocked the monthly save)
+        if st and rows and sorted(r.get("line") for r in rows) == \
+                sorted(r.get("line") for r in st.get("breaks") or []):
+            out["stocks"][tk] = dict(st, breaks=rows,
                                      sell_checked=wd.isoformat())
     return out
 
@@ -171,11 +176,15 @@ def _ten(rows, pts):
 
 def score(stock):
     """-> dict(bull 0..10, bear 0..10|None, weak n, met [lines], verdict)."""
-    bull = _ten(stock.get("thesis") or [], POINTS) or 0
+    bull = _ten(stock.get("thesis") or [], POINTS)
     bear = _ten(stock.get("bear") or [], BEAR_POINTS)
     weak = sum(r.get("status") == "weakening" for r in stock.get("thesis") or [])
     met = [r["line"] for r in stock.get("breaks") or [] if r.get("triggered")]
     b = bear if bear is not None else 0
+    if bull is None and not met:
+        # no thesis lines written yet: nothing to judge — never "sell"
+        return {"bull": None, "bear": bear, "weak": 0, "met": [],
+                "verdict": "⚪ NO THESIS YET — write one in crash_plan.json"}
     if met:
         verdict = "🚨 SELL — your own sell rule fired"
     elif bull <= 3 or b >= 7:
@@ -200,6 +209,8 @@ def line_for(tk, scores, today, esc=lambda x: html.escape(str(x), quote=False)):
         " — STALE, the monthly check didn't run"
         if (today - checked).days > STALE_DAYS else "")
     bear = f" · bear {r['bear']}/10" if r["bear"] is not None else ""
+    if r["bull"] is None:
+        return f"  <b>{esc(r['verdict'])}</b>"
     if st.get("sell_checked"):
         when += f" · sell rule re-checked {datetime.date.fromisoformat(st['sell_checked']):%d %b}"
     head = (f"  <b>{esc(r['verdict'])}</b> — bull {r['bull']}/10{bear} ("
@@ -217,6 +228,8 @@ def load_scores(path=SCORES_FILE, watch_path=WATCH_FILE):
         sc = _load(path)
     except (OSError, ValueError):
         return None
+    if not watch_path:
+        return sc
     try:
         return merge_watch(sc, _load(watch_path))
     except (OSError, ValueError):
@@ -244,7 +257,7 @@ if __name__ == "__main__":
     elif "--prompt" in sys.argv:
         print(json.dumps(task(plan), indent=1, ensure_ascii=False))
     elif "--verify" in sys.argv:
-        sc = load_scores()
+        sc = load_scores(watch_path=None)     # the monthly file as written
         probs = ["thesis_scores.json missing or not JSON"] if sc is None \
             else verify(sc, plan)
         for p in probs:

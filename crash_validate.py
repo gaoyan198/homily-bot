@@ -169,6 +169,12 @@ assert any("exactly" in p for p in tc.verify_watch(bad, pl7))
 bad = {"checked": "2026-12-06", "stocks": {"AAA": [_row("b1", triggered="no")]}}
 assert any("true/false" in p for p in tc.verify_watch(bad, pl7))
 assert any("missing" in p for p in tc.verify_watch({"checked": "2026-12-06", "stocks": {}}, pl7))
+stale = {"checked": "2026-12-06", "stocks": {"AAA": [_row("old rule", triggered=True)]}}
+assert tc.merge_watch(ok7, stale)["stocks"]["AAA"]["breaks"][0]["line"] == "b1", \
+    "a weekly check of OLD sell rules never overwrites the monthly rows"
+e7 = tc.score({"thesis": [], "bear": [], "breaks": []})
+assert "NO THESIS" in e7["verdict"] and e7["bull"] is None, "empty thesis is not a sell"
+assert "NO THESIS" in tc.line_for("E", {"checked": "2026-12-01", "stocks": {"E": {"summary": "x"}}}, d7)
 print("[7] thesis check: bull+bear scored in code, verdict rules, strict verify, weekly sell merge  PASS")
 
 # [8] signals (reinstated 2026-11-30): Danny + 🐳 reads on the satellite
