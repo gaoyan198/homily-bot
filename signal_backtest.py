@@ -71,7 +71,26 @@ randomly buying or DCAing on a random day of the month?"
       arms in both A and B; else "a wash".
 Same scan, same data rules.
 
-Run:  python3 signal_backtest.py [--v4]   (≈5 min on 8 cores)
+FOLLOW-UP V5 — frozen 2026-12-01, committed BEFORE its first run. Owner:
+"add back the volatility hole breakout signal". The archived engine already
+computes Danny's volatility hole (archive/homily_vol.find_hole: a cluster of
+60-day lows in 5-day ATR/close, in force for 90 bars; it upgrades ⚪ CAUTION
+to 🔵 BOTTOMING). The old daily study (archive/homily_vol_backtest.py, a
+different universe, mean returns, no schedule test) showed a modest edge;
+the weekly/monthly versions were NULL (BACKTEST_RESULTS §9).
+  VH event at day t: find_hole(trailing 1,260 bars to t).status ==
+  "BREAKOUT" and on t−1 it was not (the FIRST close above the zone's upper
+  boundary). VH-DOWN = the same, only for holes formed after a decline
+  (Danny's bottoming case) — reported, does not decide.
+  V5a entry: VH "is a better entry" iff fwd60 excess vs BASE > 0 in BOTH A
+      and B; "no better" iff ≤ 0 in B; else "only in hindsight".
+  V5b schedule: PICK-VH (t+1 close of the month's first VH day, else the
+      month's last day) vs DCA-1st and DCA-rand, V4's rules exactly.
+  SHIPPING RULE (frozen): VH joins the 🚨 alert only if V5a = "is a better
+      entry" AND V5b ≠ "costs". Otherwise it is shown in the digest as
+      information only, like the 🐳 whale-dip.
+
+Run:  python3 signal_backtest.py [--v4 | --v5]   (≈5 min on 8 cores)
 """
 import datetime
 import os
@@ -306,5 +325,89 @@ def main_v4():
     print(f"\nV4 (pre-registered): waiting for a breakout inside the month {v4}")
 
 
+# ------------------------------------------------------------------ V5 --
+def scan_v5(sym):
+    """-> (sym, dates, closes, vh[], vh_down[]) — first close above an
+    in-force volatility hole, point-in-time, from the live engine."""
+    bars = fetch_daily(sym, rng="10y")
+    n = len(bars)
+    vh, vhd = [False] * n, [False] * n
+    prev = None
+    for i in range(WARMUP - 1, n):
+        hole = danny_signal(sym, bars[max(0, i + 1 - WINDOW):i + 1]).vol_hole
+        st = hole.status if hole else None
+        if i >= WARMUP and st == "BREAKOUT" and prev != "BREAKOUT":
+            vh[i] = True
+            vhd[i] = hole.trend_before == "DOWN"
+        prev = st
+    return (sym, [b[0] for b in bars], [b[4] for b in bars], vh, vhd)
+
+
+def main_v5():
+    syms = sorted({s for u in UNIVERSES.values() for s in u})
+    scanned = {}
+    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+        for fut in [ex.submit(scan_v5, s) for s in syms]:
+            try:
+                r = fut.result()
+                scanned[r[0]] = r
+            except Exception as e:                # noqa: BLE001
+                print(f"[skip] {e}")
+    asof = max(r[1][-1] for r in scanned.values())
+    print(f"V5 VOLATILITY-HOLE BREAKOUT — data as of {asof}, run "
+          f"{datetime.date.today()}; scanned {len(scanned)}/{len(syms)}\n")
+    out = {}
+    for u, names in UNIVERSES.items():
+        res = [scanned[s] for s in names if s in scanned]
+        # reuse the event/schedule code: slot 3 = the arm's flag, slot 4 unused
+        as_brk = [(r[0], r[1], r[2], r[3], [False] * len(r[2])) for r in res]
+        as_dn = [(r[0], r[1], r[2], r[4], [False] * len(r[2])) for r in res]
+        base, _ = summarize(as_brk, "BASE")
+        vh, eps = summarize(as_brk, "BRK")
+        dn, eps_d = summarize(as_dn, "BRK")
+        ex = {k: (st[60][0] - base[60][0]) * 100 if 60 in st else 0.0
+              for k, st in (("VH", vh), ("VH-DOWN", dn))}
+        f = rd = p = inv = 0.0
+        w1 = wr = hits = 0
+        for r in as_brk:
+            a, b, c, m, h = schedule_v4(r)
+            f, rd, p, inv, hits = f + a, rd + b, p + c, inv + m, hits + h
+            w1 += c > a
+            wr += c > b
+        out[u] = {"ex": ex["VH"], "f": f / inv, "rd": rd / inv, "p": p / inv,
+                  "wr": wr, "n": len(res)}
+        row = lambda nm, st, e: (f"  {nm:<8} days {st[60][3] if 60 in st else 0:>6} "
+                                 f"eps {e:>5}  fwd60 mean "
+                                 f"{st[60][0] * 100 if 60 in st else 0:+.1f}% "
+                                 f"med {st[60][1] * 100 if 60 in st else 0:+.1f}% "
+                                 f"win {st[60][2] * 100 if 60 in st else 0:.0f}%")
+        print(f"=== {u} ({len(res)} names) ===")
+        print(row("BASE", base, "")); print(row("VH", vh, eps)); print(row("VH-DOWN", dn, eps_d))
+        print(f"  fwd60 excess vs BASE: VH {ex['VH']:+.2f} pts · VH-DOWN {ex['VH-DOWN']:+.2f} pts")
+        print(f"  schedule: DCA-1st {f / inv:.3f} · DCA-rand {rd / inv:.3f} · "
+              f"PICK-VH {p / inv:.3f} per $1 -> vs 1st {(p / f - 1) * 100:+.2f}%, "
+              f"vs random {(p / rd - 1) * 100:+.2f}% · wins {w1}/{len(res)} vs 1st, "
+              f"{wr}/{len(res)} vs random · a VH in {hits / inv * 100:.0f}% of months\n")
+    A, B = out["A"], out["B"]
+    v5a = ("IS A BETTER ENTRY" if A["ex"] > 0 and B["ex"] > 0 else
+           "NO BETTER than any day" if B["ex"] <= 0 else "better ONLY IN HINDSIGHT")
+    if all(x["p"] > x["f"] and x["p"] > x["rd"] for x in (A, B)) and B["wr"] * 2 >= B["n"]:
+        v5b = "HELPS"
+    elif all(x["p"] < x["f"] and x["p"] < x["rd"] for x in (A, B)):
+        v5b = "COSTS"
+    else:
+        v5b = "A WASH"
+    ship = v5a == "IS A BETTER ENTRY" and v5b != "COSTS"
+    print("VERDICTS (pre-registered)")
+    print(f"  V5a entry:    VH {v5a} (fwd60 excess A {A['ex']:+.2f} · B {B['ex']:+.2f} pts)")
+    print(f"  V5b schedule: waiting for a VH inside the month {v5b}")
+    print(f"  ship: {'JOINS the 🚨 alert' if ship else 'information only (no 🚨 alert)'}")
+
+
 if __name__ == "__main__":
-    main_v4() if "--v4" in sys.argv else main()
+    if "--v5" in sys.argv:
+        main_v5()
+    elif "--v4" in sys.argv:
+        main_v4()
+    else:
+        main()
