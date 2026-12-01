@@ -11,8 +11,11 @@ Since 2026-11-26 this repo runs one simple rule for new money:
 4. **Never with borrowed money.**
 
 Every morning Monday–Saturday at ~08:41 SGT (a Claude cloud routine pushes `heartbeat.txt`, which starts the run; GitHub's own timer is only an 11:17 backup, and a guard sends at most one per day; so every US trading day's close reaches you
-the next morning), `crash_bot.py` sends one Telegram message (split into
-parts when it runs past Telegram's 4,096-character limit):
+the next morning), `crash_bot.py` sends one Telegram message, ACTIONS FIRST (owner 2026-12-01: "too many words, not
+clear what I need to do"): 👉 what to do today · ⚠️ what to decide (🚨/🔴 verdicts) ·
+✍️ what's still to set up, then one line per index and per stock. The full reasons and
+signal detail below are added only on **Mondays** and the morning after a monthly check
+(split into parts past Telegram's 4,096-character limit):
 
 - 🚨 **best signal** (top line, only when it fires): a ⤴ breakout+🐳 on any signal name (breakout only — the whale-dip tested no better than any day, SIGNAL_BACKTEST.md).
   Each alert says what to do (this month's planned buy if it isn't in yet, never extra

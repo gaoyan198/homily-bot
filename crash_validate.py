@@ -83,13 +83,20 @@ r = cb.render(datetime.date(2026, 12, 1), legs, plan)
 assert "BUY US$500 CSPX" in r and "ADD US$500 to the Nasdaq-100 cash pile" in r, r
 assert "BUY US$6,000 CSPX" in r, "trigger deploy still shown within a week"
 assert "S&amp;P 500" in r and "S&P 500" not in r.replace("S&amp;P", ""), "escaped"
-assert "not an edge" in r and "borrowed money" in r
+assert "👉 <b>DO TODAY</b>" in r and r.index("DO TODAY") < r.index("Index"), "actions first"
+assert "not an edge" not in r and "every Monday" in r, "daily view is short"
+assert "not an edge" in cb.render(datetime.date(2026, 12, 1), legs, plan, deep=True)
+assert "Nothing to buy or sell today" in cb.render(datetime.date(2026, 12, 10), legs, plan)
 r2 = cb.render(datetime.date(2026, 12, 2), legs, plan)
 assert "BUY US$500" not in r2, "monthly sheet only on the buy day"
 r3 = cb.render(datetime.date(2026, 12, 10), legs, plan)
 assert "US$6,000" not in r3, "deploy reminder expires after a week"
 r4 = cb.render(t, legs, dict(plan, start="2027-01-01"))
-assert "starts 2027-01-01" in r4 and "🛒" not in r4, "nothing to buy before start"
+assert "your plan starts 2027-01-01" in r4 and "DO TODAY" not in r4, "nothing to buy before start"
+assert "monthly amount" in cb.render(t, legs, dict(plan, monthly_usd=None)), "setup to-do"
+assert cb._deep(datetime.date(2026, 11, 30), None), "Mondays are deep"
+assert cb._deep(datetime.date(2026, 12, 2), {"checked": "2026-12-01"}), "morning after a check"
+assert not cb._deep(datetime.date(2026, 12, 3), {"checked": "2026-12-01"})
 print("[5] render: per-leg sheet, week-long deploy reminder, escaped .... PASS")
 
 # [6] satellite thesis block: every thesis + break line printed, price is
@@ -101,17 +108,18 @@ sats = {"AAA": {"name": "A & Co", "thesis": ["moat <wide>", "growth"],
         "BBB": {"name": "Bee", "thesis": ["x"]}}
 blk = "\n".join(cb.satellite_block(sats, {"AAA": series([100, 120, 90]),
                                           "BBB": None}))
-assert "WHY YOU OWN THEM" in blk and "A &amp; Co" in blk and "moat &lt;wide&gt;" in blk
-assert "✓ growth" in blk and "would break if: margins fall" in blk
-assert "⚠ <i>bear case: capex burn · dilution</i>" in blk
-assert blk.index("bear case") < blk.index("would break if"), "bear case before the sell rule"
+assert "WHY" in blk and "A &amp; Co" in blk and "sell if: margins fall" in blk
+assert "2 reasons to own · 2 risks" in blk, "counts, not the full text (too wordy daily)"
 assert "-25% from its peak since listing" in blk, blk
-assert "Bee</b> (BBB) · price unavailable today" in blk and "✓ x" in blk
+assert "Bee</b> (BBB) · price unavailable today" in blk
 assert "BUY" not in blk and "zone" not in blk.lower(), "single stocks get no buy zone"
 assert cb.satellite_block({}, {}) == []
 full = cb.render(datetime.date(2026, 12, 2), legs, dict(plan, satellite=sats),
-                 {"AAA": series([100, 120, 90])})
-assert "WHY YOU OWN THEM" in full and full.index("WHY YOU OWN") < full.index("not an edge")
+                 {"AAA": series([100, 120, 90])}, deep=True)
+assert "WHY" in full and full.index("📌") < full.index("not an edge")
+day = cb.render(datetime.date(2026, 12, 2), legs, dict(plan, satellite=sats),
+                {"AAA": series([100, 120, 90])})
+assert "📌" not in day and "<b>A &amp; Co</b> -25% since listing · not checked yet" in day
 print("[6] satellite thesis: printed daily, info-only price, fail-soft ... PASS")
 
 # [7] thesis check: the CODE computes bull/bear scores and the verdict from
@@ -214,7 +222,7 @@ assert "unavailable" in sg.line("X", c8, None)[0]
 assert "not warmed" in "\n".join(sg.line("AAA", c8, {"sig": _sig(), "tape": "AAA",
                                                      "n": 120, "fx": None}))
 b8 = sg.block({"AAA": c8, "BBB": {"name": "B"}}, {"AAA": {"young": 3, "tape": "AAA"}})
-assert "DANNY + WHALE SIGNALS" in b8[1] and "only the breakout raises" in b8[-1] and "None beat" in b8[-1]
+assert "DANNY + WHALE SIGNALS" in b8[1] and "only ⤴ breakout+🐳 beat" in b8[-1] and "none beat" in b8[-1]
 assert any("B</b> — signal unavailable" in x for x in b8), "missing read = unavailable"
 assert sg.block({}, {}) == []
 # read(): real engine on synthetic bars (offline); a twin tape sets fx
@@ -236,16 +244,16 @@ def _boom(sym, rng="5y"):
     raise OSError("down")
 assert isinstance(sg.read_all({"Z": {}}, _boom)["Z"], OSError), "read_all never raises"
 # crash_bot wiring: the block sits under the thesis, fails soft
-full8 = cb.render(datetime.date(2026, 12, 2), legs, plan, sig_lines=["", "📡 SIG"])
+full8 = cb.render(datetime.date(2026, 12, 2), legs, plan, sig_lines=["", "📡 SIG"], deep=True)
 assert "📡 SIG" in full8 and full8.index("📡 SIG") < full8.index("not an edge")
 _orig = sg.read_all
 sg.read_all = lambda sats, fetch=None, today=None: 1 / 0
 try:
-    top8, blk8 = cb.signal_lines({"A": {}})
-    assert top8 == [] and "signals unavailable today (ZeroDivisionError)" in blk8[1]
+    top8, blk8, rd8 = cb.signal_lines({"A": {}})
+    assert top8 == [] and rd8 is None and "signals unavailable today (ZeroDivisionError)" in blk8[1]
 finally:
     sg.read_all = _orig
-assert cb.signal_lines({}) == ([], [])
+assert cb.signal_lines({}) == ([], [], None)
 # 🚨 headline: event day + 2 sessions, then only in the block; sell rule flagged
 _rd = lambda ago, fx=None: {"sig": _sig(state="HOLD", last=260.0), "fx": fx,
                             "brk": {"ago": ago, "date": D0, "level": 250.0}}
@@ -259,18 +267,15 @@ EXP = {"groups": {g: {"n": 1234, "dip5": 72, "retest10": 64, "worst60_median": w
                                         ("index", -5.2, -17.7, 7.5))}}
 a0 = sg.alerts(s8, {"AAA": _rd(0), "BBB": RuntimeError()}, exp=EXP)
 j0 = "\n".join(a0)
-assert a0[0] == ("🚨 <b>BEST SIGNAL: A &amp; Co ⤴ breakout+🐳</b> at the Thu 01 Jan "
-                 "close — closed above 250.00, now 260.00"), a0[0]
+assert a0[0] == ("🚨 <b>A &amp; Co ⤴ breakout+🐳</b> — Thu 01 Jan close above "
+                 "250.00, now 260.00"), a0[0]
 assert j0.count("🚨") == 1 and "B</b>" not in j0, "one block per firing name"
 # clear actions: this month's planned buy if not in, never extra, never wait
-assert "👉 <b>Do:</b> if this month's A &amp; Co buy isn't in yet" in j0
-assert "no extra money" in j0 and "waiting costs" in j0 and "tonight's US session" in j0
-# what to expect: dips are normal; good-stock and dud base rates; 3 months
-assert "1,234 past breakouts" in j0 and "dips below your buy price 72%" in j0
-assert "64% fall back under 250.00 within 2 weeks — normal, don't sell" in j0
-assert "worst dip typically -10% (1 in 10: -31%)" in j0 and "median +9%, up 63%" in j0
-assert "If it turns out a dud" in j0 and "median +1%" in j0 and "(1 in 10: -46%)" in j0
-assert "Judge it at ~3 months" in j0 and "never on a dip" in j0
+assert "👉 <b>Buy this month's A &amp; Co amount in tonight's US session</b>" in j0
+assert "No extra money" in j0 and len(a0) == 3, "three short lines"
+# what to expect: dips are normal; good-stock and dud base rates at 3 months
+assert "dips below your buy price within a week 72% of the time — don't sell" in j0
+assert "3 months on: typically +9% (if it turns out a dud: +1%)" in j0
 # a Friday close reported Saturday -> Monday night's session
 sat = datetime.date(2026, 12, 5)
 assert "Monday night's US session" in "\n".join(sg.alerts(
@@ -279,11 +284,11 @@ assert "Monday night's US session" in "\n".join(sg.alerts(
 # index names defer to the -10% rule; index base rates, no dud line
 ji = "\n".join(sg.alerts({"QQQ": {"name": "Nasdaq-100", "index": True}},
                          {"QQQ": _rd(0)}, exp=EXP))
-assert "crash rule decides Nasdaq-100 buys" in ji and "planned monthly" not in ji
-assert "worst dip typically -5%" in ji and "dud" not in ji
+assert "your −10% rule decides Nasdaq-100 buys" in ji and "this month's" not in ji
+assert "typically +8%" in ji and "dud" not in ji
 # a fired thesis sell rule blocks the buy
 js = "\n".join(sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"}, exp=EXP))
-assert "⛔ <b>Do:</b> don't buy yet — your own sell rule fired" in js and "👉" not in js
+assert "⛔ Don't buy — your sell rule for A &amp; Co fired" in js and "👉" not in js
 # no expectations file -> actions still print, no 📈 line
 jn = "\n".join(sg.alerts(s8, {"AAA": _rd(0)}))
 assert "👉" in jn and "📈" not in jn
@@ -305,10 +310,10 @@ r_kr = sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr, today=td)
 assert r_kr["n"] == 399 and r_kr["sig"].chips.last == kr[-2][4], "partial session dropped"
 assert sg.read("K", {"yahoo": "K"}, lambda s, rng="5y": kr,
                today=td + datetime.timedelta(days=1))["n"] == 400, "closed bars kept"
-assert "closed above ≈25.00, now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
+assert "close above ≈25.00, now 26.00" in sg.alerts(s8, {"AAA": _rd(0, fx=0.1)})[0]
 assert sg.alerts(s8, {"AAA": {"young": 5, "tape": "AAA"}}) == []
 top = cb.render(datetime.date(2026, 12, 2), legs, plan, alert_lines=["🚨 X"]).split("\n")
-assert top[1] == "🚨 X", "headline sits directly under the title"
+assert "🚨 X" in top and top.index("🚨 X") < top.index("<b>Index</b> — your −10% rule"), "alert sits in the action block, above the index lines"
 nt8 = "\n".join(sg.line("QQQ", {"name": "Nasdaq-100", "note": "you buy <XNAS>"},
                         {"sig": _sig(state="HOLD"), "tape": "QQQ", "n": 900, "fx": None}))
 assert "you buy &lt;XNAS&gt;" in nt8, "per-name note printed, escaped"
@@ -336,6 +341,8 @@ try:
 finally:
     sg.homily_breakout.breakout_today = _ob
 assert "brk" in r8
+assert sg.tag({"young": 5}) == "chart: too new" and sg.tag(None) == "signal n/a"
+assert sg.tag(_rd(1)) == "chart: hold · ⤴ breakout 01 Jan", sg.tag(_rd(1))
 print("[8] signals: Danny + 🐳 on satellites, twin tape, fail-soft ....... PASS")
 
 # [9] Telegram split: the full message runs past 4096 chars now; parts

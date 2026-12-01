@@ -176,11 +176,24 @@ def line(tk, cfg, r, esc=lambda x: html.escape(str(x), quote=False),
                      if b["ago"] == 0 else
                      f"⤴ breakout+🐳 on {b['date']:%d %b} ({b['ago']} "
                      f"session{'s' if b['ago'] > 1 else ''} ago, above {lvl})")
-    return [f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
-            f"  <i>{esc(note)}</i>",
-            f"  <i>weekly {esc(s.weekly.circle)} · monthly "
-            f"{'UP' if s.monthly_up else 'DOWN'} · daily {esc(s.candle)}"
-            f"{tape}{warm}</i>"]
+    extra = (tape + warm).lstrip(" ·")
+    return ([f"{ICON[s.state]} <b>{name}</b> " + " · ".join(parts),
+             f"  <i>{esc(note)}</i>"]
+            + ([f"  <i>{extra}</i>"] if extra else []))
+
+
+def tag(r):
+    """Pure. -> a few words for the one-line stock list: state, 🐳, ⤴ date."""
+    if r is None or isinstance(r, Exception):
+        return "signal n/a"
+    if "young" in r:
+        return "chart: too new"
+    s = r["sig"]
+    out = "chart: " + s.state.lower() + (" 🐳" if s.whale.whale else "")
+    b = r.get("brk")
+    if b:
+        out += f" · ⤴ breakout {b['date']:%d %b}"
+    return out
 
 
 def block(sats, reads, today=None):
@@ -191,12 +204,8 @@ def block(sats, reads, today=None):
     out = ["", "📡 <b>DANNY + WHALE SIGNALS</b> — information, not orders"]
     for tk, c in sats.items():
         out += line(tk, c, reads.get(tk), today=today)
-    out.append("<i>10y test (SIGNAL_BACKTEST.md): ⤴ breakout+🐳 beat an "
-               "ordinary day by +1.6 pts over 3 months (+4.6 on the 2021 "
-               "crashers); 🐳 whale-dip +0.4 (−2.5 on the crashers), so only "
-               "the breakout raises a 🚨 alert. Waiting for a signal inside the "
-               "month cost 0.1–1.3% vs buying on the 1st. None beat buying on "
-               "a schedule over 10 years.</i>")
+    out.append("<i>10y test: only ⤴ breakout+🐳 beat an ordinary day (+1.6 "
+               "pts over 3 months), and none beat buying on a schedule.</i>")
     return out
 
 
@@ -214,21 +223,12 @@ def load_expectations(path=EXPECT_FILE):
 
 
 def _expect(g, level, dud=None):
-    """-> the 📈 lines from one expectations group (+ the dud group)."""
-    out = [f"  📈 <b>Expect</b> ({g['n']:,} past breakouts like this): within "
-           f"a week it dips below your buy price {g['dip5']}% of the time, and "
-           f"{g['retest10']}% fall back under {level} within 2 weeks — normal, "
-           "don't sell.",
-           f"  Next 3 months: worst dip typically {g['worst60_median']:+.0f}% "
-           f"(1 in 10: {g['worst60_p10']:+.0f}%). Result after 1 month: median "
-           f"{g['ret20']['median']:+.0f}%; after 3 months: median "
-           f"{g['ret60']['median']:+.0f}%, up {g['ret60']['up']}% of the time."]
-    if dud:
-        out.append(f"  If it turns out a dud (the 2021 hype stocks): 3-month "
-                   f"median {dud['ret60']['median']:+.0f}%, worst dip "
-                   f"typically {dud['worst60_median']:+.0f}% (1 in 10: "
-                   f"{dud['worst60_p10']:+.0f}%).")
-    return out
+    """-> one short 📈 line from an expectations group (+ the dud group)."""
+    tail = (f" (if it turns out a dud: {dud['ret60']['median']:+.0f}%)"
+            if dud else "")
+    return [f"  📈 Normal: it dips below your buy price within a week "
+            f"{g['dip5']}% of the time — don't sell. 3 months on: typically "
+            f"{g['ret60']['median']:+.0f}%{tail}."]
 
 
 def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
@@ -267,30 +267,19 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
         ap = "≈" if r.get("fx") else ""
         level = f"{ap}{_g(conv(b['level']))}"
         nm = esc(c.get("name", tk))
-        out.append(f"🚨 <b>BEST SIGNAL: {nm} ⤴ breakout+🐳</b> at the "
-                   f"{b['date']:%a %d %b} close — closed above {level}, now "
-                   f"{_g(conv(r['sig'].chips.last))}")
+        out.append(f"🚨 <b>{nm} ⤴ breakout+🐳</b> — {b['date']:%a %d %b} "
+                   f"close above {level}, now {_g(conv(r['sig'].chips.last))}")
         if c.get("index"):
-            out.append(f"  👉 <b>Do:</b> nothing different — your −10% crash "
-                       f"rule decides {nm} buys (zone open: this month's money "
-                       "goes in as usual; closed: it stays in the cash pile). "
-                       "Take it as a good sign, not an order.")
+            out.append(f"  👉 Nothing extra — your −10% rule decides {nm} buys.")
         elif tk in sell:
-            out.append(f"  ⛔ <b>Do:</b> don't buy yet — your own sell rule "
-                       f"fired for {nm}. Decide first whether you still own "
-                       "it; the chart can't answer that.")
+            out.append(f"  ⛔ Don't buy — your sell rule for {nm} fired. "
+                       "Decide first if you still own it.")
         else:
-            out.append(f"  👉 <b>Do:</b> if this month's {nm} buy isn't in yet, "
-                       f"buy your planned monthly amount in {session} US "
-                       "session. Already bought this month → nothing; no "
-                       "extra money (never tested). Don't wait for these "
-                       "next month either — waiting costs.")
+            out.append(f"  👉 <b>Buy this month's {nm} amount in {session} US "
+                       "session</b> if you haven't yet. No extra money.")
         g = groups.get("index" if c.get("index") else "good")
         if g:
             out += _expect(g, level, None if c.get("index") else groups.get("dud"))
-        out.append("  ⏳ Judge it at ~3 months, not 1 (no edge at 1 month)"
-                   + ("." if c.get("index") else
-                      "; sell only if your thesis breaks, never on a dip."))
     return out
 
 

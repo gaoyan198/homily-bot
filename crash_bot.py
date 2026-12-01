@@ -180,42 +180,48 @@ def debt_line(debt, today):
 
 
 # -------------------------------------------------------------- render ----
+SHORT = {"🚨": "🚨 sell rule fired", "🔴": "🔴 consider selling",
+         "🟢": "🟢 hold", "🟡": "🟡 hold, watch", "⚪": "⚪ no thesis yet"}
+
+
+def _where(s):
+    """-> '-36%' style distance from the peak (series of (date, close))."""
+    if not s:
+        return "price n/a"
+    out = f"{(s[-1][1] / max(p for _, p in s) - 1) * 100:+.0f}%"
+    return out + (f" since listing" if len(s) < 250 else "")
+
+
+def _deep(today, scores):
+    """Full thesis + signals: Mondays, and the morning after a fresh
+    monthly check (owner 2026-12-01: the daily digest was too wordy)."""
+    if today.weekday() == 0:
+        return True
+    try:
+        d = (today - datetime.date.fromisoformat(scores["checked"])).days
+        return 0 <= d <= 1
+    except (TypeError, KeyError, ValueError):
+        return False
+
+
 def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
-           alert_lines=None):
-    """Pure. `legs` = [(sym, name, fund, meter_dict, pile_dict|None)];
-    `sat_prices` = {ticker: series|None} for the satellite thesis block."""
+           alert_lines=None, reads=None, deep=None):
+    """Pure. ACTIONS FIRST (owner 2026-12-01: "too many words, not clear
+    what I need to do"): what to do today, what to decide, what to set up;
+    then one line per index and per stock; the full thesis and signal
+    detail only on `deep` days (Mondays / after a monthly check).
+    `legs` = [(sym, name, fund, meter_dict, pile_dict|None)];
+    `sat_prices` = {ticker: series|None}; `reads` = signals.read_all()."""
     e = lambda x: html.escape(str(x), quote=False)
-    lines = [f"🎯 <b>CRASH METER — {today:%a %d %b %Y}</b>"]
-    lines += alert_lines or []          # 🚨 best signal fired: first thing seen
-    for sym, name, fund, m, _ in legs:
-        dd = m["dd"] * 100
-        bar = "🟩" if m["on"] else "⬜"
-        state = (f"BUY ZONE ON since {m['since']:%d %b}"
-                 if m["on"] else f"zone opens at −10% ({(m['dd'] - ZONE) * 100:.1f} pts away)")
-        lines.append(f"{bar} <b>{e(name)}</b> {dd:+.1f}% from peak "
-                     f"({m['peak_date']:%d %b %Y}) — {e(state)}")
+    sats = plan.get("satellite") or {}
+    if deep is None:
+        deep = _deep(today, scores)
     monthly = plan.get("monthly_usd")
     started = plan.get("start") and today >= datetime.date.fromisoformat(plan["start"])
-    if monthly and started:
-        tot = sum(p["pile"] for *_, p in legs if p)
-        parts = " · ".join(f"{e(name)} ${p['pile']:,.0f}"
-                           for _, name, _, _, p in legs if p)
-        lines.append(f"💰 <b>Cash pile:</b> US${tot:,.0f} waiting ({parts}) "
-                     "— keep it in interest-bearing cash, never 0%")
-    elif monthly:
-        lines.append(f"💰 <b>Cash pile:</b> starts {e(plan['start'])} "
-                     f"(US${monthly:,.0f}/month)")
-    else:
-        lines.append("💰 <b>Cash pile:</b> set monthly_usd + start in "
-                     "crash_plan.json")
-    lines.append(debt_line(plan.get("debt") or {}, today))
-    lines += satellite_block(plan.get("satellite") or {}, sat_prices or {},
-                             scores=scores, today=today)
-    lines += sig_lines or []
 
-    # 🛒 sheet: trigger day (deploy the pile) and/or the monthly buy day
-    # the deploy instruction repeats for a week after the zone opens, so one
-    # missed run (or a weekend) can't swallow it
+    # 🛒 sheet: trigger day (deploy the pile) and/or the monthly buy day.
+    # The deploy instruction repeats for a week after the zone opens, so one
+    # missed run (or a weekend) can't swallow it.
     sheet = []
     for sym, name, fund, m, p in legs:
         ld = p and p.get("last_deploy")
@@ -230,11 +236,79 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
             sheet.append(f"BUY US${amt:,.0f} {e(fund)} ({e(name)} zone open)"
                          if m["on"] else
                          f"ADD US${amt:,.0f} to the {e(name)} cash pile (zone closed)")
+
+    verdicts = {}
+    for tk in sats:
+        st = ((scores or {}).get("stocks") or {}).get(tk)
+        verdicts[tk] = thesis_check.score(st) if st else None
+
+    lines = [f"🎯 <b>{today:%a %d %b}</b>"]
     if sheet:
-        lines += ["", "🛒 <b>TODAY</b>"] + [f"· {s}" for s in sheet]
-    lines.append("<i>not an edge: tested ≈1% behind plain monthly buying "
-                 "(worst decade −7%) — the price of the discipline. Never "
-                 "with borrowed money.</i>")
+        lines += ["👉 <b>DO TODAY</b>"] + [f"· {s}" for s in sheet]
+    lines += alert_lines or []          # 🚨 best signal fired
+    if not sheet and not alert_lines:
+        why = ""
+        if any(m["on"] for *_, m, _ in legs) and not started:
+            why = (f" — buy zones are open, but your plan starts {e(plan['start'])}"
+                   if monthly else
+                   " — buy zones are open; set your monthly amount to get orders")
+        lines.append(f"👉 <b>Nothing to buy or sell today</b>{why}")
+    fired = [e(sats[tk].get("name", tk)) for tk, r in verdicts.items()
+             if r and r["met"]]
+    red = [e(sats[tk].get("name", tk)) for tk, r in verdicts.items()
+           if r and not r["met"] and r["verdict"].startswith("🔴")]
+    if fired:
+        lines.append(f"🚨 <b>Sell rule fired: {', '.join(fired)}</b> — sell, "
+                     "unless you can say why not")
+    if red:
+        lines.append(f"⚠️ <b>Decide: hold or sell {', '.join(red)}?</b> "
+                     "Checker says 🔴 consider selling — "
+                     + ("reasons below" if deep else "reasons on Monday"))
+    setup = []
+    if not monthly:
+        setup.append("monthly amount")
+    if (plan.get("debt") or {}).get("balance_sgd") is None:
+        setup.append("debt balance")
+    setup += [f"{e(sats[tk].get('name', tk))} thesis" for tk, r in verdicts.items()
+              if r and r["bull"] is None]
+    if setup:
+        lines.append("✍️ <i>Still to set (crash_plan.json): "
+                     + " · ".join(setup) + "</i>")
+
+    lines += ["", "<b>Index</b> — your −10% rule"]
+    for sym, name, fund, m, _ in legs:
+        state = ("buy zone ON" if m["on"] else
+                 f"zone at −10% ({(m['dd'] - ZONE) * 100:.1f} pts away)")
+        lines.append(f"{'🟩' if m['on'] else '⬜'} {e(name)} "
+                     f"{m['dd'] * 100:+.1f}% · {state}")
+    if monthly and started:
+        tot = sum(p["pile"] for *_, p in legs if p)
+        lines.append(f"💰 Cash waiting: US${tot:,.0f}")
+    bal = (plan.get("debt") or {}).get("balance_sgd")
+    if bal is not None:
+        lines.append(debt_line(plan.get("debt") or {}, today))
+
+    if sats:
+        lines += ["", "<b>Your stocks</b>"]
+        for tk, c in sats.items():
+            r = verdicts.get(tk)
+            v = SHORT.get(r["verdict"][:1], r["verdict"]) if r else "❔ not checked yet"
+            icon, _, word = v.partition(" ")
+            sig = ""
+            if reads is not None and signals is not None:
+                sig = " · " + e(signals.tag(reads.get(tk)))
+            lines.append(f"{icon} <b>{e(c.get('name', tk))}</b> "
+                         f"{_where((sat_prices or {}).get(tk))} · {word}{sig}")
+
+    if deep:
+        lines += satellite_block(sats, sat_prices or {}, scores=scores,
+                                 today=today)
+        lines += sig_lines or []
+        lines.append("<i>not an edge: tested ≈1% behind plain monthly buying "
+                     "(worst decade −7%) — the price of the discipline. Never "
+                     "with borrowed money.</i>")
+    else:
+        lines.append("<i>Full reasons, thesis and signals: every Monday.</i>")
     return "\n".join(lines)
 
 
@@ -248,8 +322,8 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
     single company, unlike the index, can fall and never come back."""
     if not sats:
         return []
-    out = ["", "📌 <b>WHY YOU OWN THEM</b> — sell only if the thesis breaks, "
-           "never because the price dropped"]
+    out = ["", "📌 <b>WHY — this month's check</b> (sell only if the thesis "
+           "breaks, never because the price dropped)"]
     for tk, c in sats.items():
         s = prices.get(tk)
         if s:
@@ -265,13 +339,13 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
             out.append(sl)
             if c.get("conflict_note"):
                 out.append(f"  <i>⚖ {esc(c['conflict_note'])}</i>")
-        out += [f"  ✓ {esc(t)}" for t in c.get("thesis", [])]
-        if c.get("bear_case"):
-            out.append("  ⚠ <i>bear case: "
-                       + esc(" · ".join(c["bear_case"])) + "</i>")
         if c.get("breaks_if"):
-            out.append("  ✗ <i>would break if: "
+            out.append("  ✗ <i>sell if: "
                        + esc(" · ".join(c["breaks_if"])) + "</i>")
+        n_t, n_b = len(c.get("thesis", [])), len(c.get("bear_case", []))
+        if n_t or n_b:
+            out.append(f"  <i>({n_t} reasons to own · {n_b} risks — full text "
+                       "in crash_plan.json)</i>")
     return out
 
 
@@ -279,20 +353,20 @@ def signal_lines(sats, today=None, scores=None):
     """-> (🚨 headline lines for the top, the 📡 block). Never raises: a
     failure is one warning line in the block and no headline."""
     if not sats:
-        return [], []
+        return [], [], None
     if signals is None:
         return [], ["", f"📡 signals unavailable today (engine import failed: "
-                    f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"]
+                    f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"], None
     try:
         reads = signals.read_all(sats, today=today)
         sell = {tk for tk, st in ((scores or {}).get("stocks") or {}).items()
                 if thesis_check.score(st)["met"]}
         return (signals.alerts(sats, reads, sell, today,
                                signals.load_expectations()),
-                signals.block(sats, reads, today))
+                signals.block(sats, reads, today), reads)
     except Exception as e:                        # noqa: BLE001
         return [], ["", f"📡 signals unavailable today "
-                    f"({html.escape(type(e).__name__, quote=False)})"]
+                    f"({html.escape(type(e).__name__, quote=False)})"], None
 
 
 def load_plan(path=PLAN_FILE):
@@ -373,7 +447,7 @@ def main(today=None):
     # satellites + index legs the owner also wants read (crash_plan.json
     # "signals_also": QQQ) — info beside the −10% rule, never instead of it
     scores = thesis_check.load_scores()
-    alert_lines, sig_lines = signal_lines(
+    alert_lines, sig_lines, reads = signal_lines(
         {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
         today, scores)
     if errors:
@@ -382,10 +456,11 @@ def main(today=None):
                + "\nCheck the S&P/Nasdaq yourself before any buy.")
         if legs:
             msg += "\n\n" + render(today, legs, plan, sat_prices, scores,
-                                     sig_lines, alert_lines)
+                                     sig_lines, alert_lines, reads)
         send(msg)
         raise SystemExit(1)
-    send(render(today, legs, plan, sat_prices, scores, sig_lines, alert_lines))
+    send(render(today, legs, plan, sat_prices, scores, sig_lines, alert_lines,
+                reads))
 
 
 if __name__ == "__main__":
