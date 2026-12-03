@@ -54,6 +54,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           IBKR_FLEX_TOKEN: ${{ secrets.IBKR_FLEX_TOKEN }}
           IBKR_FLEX_QUERY: ${{ secrets.IBKR_FLEX_QUERY }}
+          IBKR_FLEX_TOKEN_2: ${{ secrets.IBKR_FLEX_TOKEN_2 }}   # long-term account
+          IBKR_FLEX_QUERY_2: ${{ secrets.IBKR_FLEX_QUERY_2 }}
         run: python crash_bot.py
       # the 📊 scorecard ledger is the bot's only state: commit it when the
       # IBKR snapshot changed it (a GITHUB_TOKEN push never re-triggers runs)

@@ -425,6 +425,32 @@ with tempfile.TemporaryDirectory() as td:
         ln = sc.run({"scorecard": {"track": ["ANT"]}, "satellite": {"ANT": {"name": "Anthropic"}}},
                     bench, fetch=lambda t, q: _x("20261202", [("ANT", 1, 105, 110)]), path=pth)
         assert ln and "Scorecard</b> since 02 Dec (Anthropic)" in ln and os.path.exists(pth), ln
+        # two accounts: holdings summed; one failing = no update at all
+        os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"] = "t2", "q2"
+        p2 = os.path.join(td, "y.json")
+        two = lambda t, q: _x("20261202", [("ANT", 1, 105, 110)] if t == "t" else [("ANT", 2, 200, 220), ("AMZN", 1, 250, 255)])
+        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=two, path=p2)
+        with open(p2) as fh:
+            j2 = json.load(fh)
+        assert j2["last"]["ANT"]["qty"] == 3 and j2["last"]["AMZN"]["value"] == 255, j2
+        def half(t, q):
+            if t == "t2": raise OSError("second account down")
+            return _x("20261203", [("ANT", 1, 105, 110)])
+        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=half, path=p2)
+        with open(p2) as fh:
+            assert json.load(fh) == j2, "one account down -> ledger untouched (no fake sale)"
+        # an account added later: its holdings enter at that day's VALUE
+        del os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"]
+        p3 = os.path.join(td, "z.json")
+        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=two, path=p3)
+        os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"] = "t2", "q2"
+        late = lambda t, q: _x("20261218", [("ANT", 1, 105, 110)] if t == "t" else [("AMZN", 1, 250, 270)])
+        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=late, path=p3)
+        with open(p3) as fh:
+            j3 = json.load(fh)
+        assert j3["flows"][-1] == {"date": "2026-12-18", "sym": "AMZN", "buy_usd": 270} and j3["n_src"] == 2, j3
+        assert j3["last"]["AMZN"]["qty"] == 1 and len(j3["flows"]) == 2, j3
+        del os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"]
         def _bad(t, q): raise OSError("ibkr down")
         assert sc.run({"scorecard": {"track": ["ANT"]}}, bench, fetch=_bad, path=pth), \
             "IBKR down -> yesterday's ledger still reads"

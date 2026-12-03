@@ -26,9 +26,10 @@ RULES FROZEN 2026-12-03 (before the first reading):
     goes back down. Information; the owner decides.
 
 State: scorecard.json (committed by the daily workflow). Source: the IBKR
-Flex Open-Positions query (repo secrets IBKR_FLEX_TOKEN / IBKR_FLEX_QUERY,
-the same ones the old system used; the token itself lives in the owner's
-Keychain). Any failure → no line today, never a failed digest. Stdlib only.
+Flex Open-Positions query of EVERY account (repo secrets IBKR_FLEX_TOKEN /
+IBKR_FLEX_QUERY for the original account, IBKR_FLEX_TOKEN_2 / _QUERY_2 for
+the long-term account opened 2026-12; holdings are summed, and if any
+account fails that day nothing is updated). Any failure → no line today, never a failed digest. Stdlib only.
 """
 import datetime
 import html
@@ -154,14 +155,38 @@ def run(plan, bench, *, fetch=None, path=FILE):
             led = json.load(f)
     except (OSError, ValueError):
         led = None
-    tok, q = os.getenv("IBKR_FLEX_TOKEN"), os.getenv("IBKR_FLEX_QUERY")
-    if tok and q:
+    # one Flex source per IBKR account (owner 2026-12-03: the long-term
+    # holds live in a NEW account): IBKR_FLEX_TOKEN/QUERY, then _2, _3 ...
+    srcs = []
+    for sfx in ("", "_2", "_3"):
+        tok, q = (os.getenv(f"IBKR_FLEX_TOKEN{sfx}"),
+                  os.getenv(f"IBKR_FLEX_QUERY{sfx}"))
+        if tok and q:
+            srcs.append((tok, q))
+    if srcs:
         try:
             if fetch is None:
                 sys.path.append(os.path.join(HERE, "archive"))
                 from homily_flex import fetch_flex as fetch
-            rd, pos = parse(fetch(tok, q), track)
-            new = update(led, rd, pos)
+            # ALL accounts or nothing: a missing account would look like a sale
+            snaps = [parse(fetch(tok, q), track) for tok, q in srcs]
+            rd = min(d for d, _ in snaps)
+            add = lambda ss: {sym: {k: sum(p[sym][k] for _, p in ss)
+                                    for k in ("qty", "cost", "value")}
+                              for sym in track}
+            known = led.get("n_src", 1) if led else len(snaps)
+            new = update(led, rd, add(snaps[:known]))
+            if new is not led and len(snaps) > known:
+                # an account joined: its holdings enter at today's value
+                for _, p in snaps[known:]:
+                    for sym, v in p.items():
+                        if v["qty"] > 0:
+                            new["flows"].append({"date": rd.isoformat(), "sym": sym,
+                                                 "buy_usd": round(v["value"], 2)})
+                        for k in ("qty", "cost", "value"):
+                            new["last"][sym][k] += v[k]
+            if new is not led:
+                new["n_src"] = len(snaps)
             if new is not led:
                 with open(path, "w") as f:
                     json.dump(new, f, indent=1)
