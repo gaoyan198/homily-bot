@@ -14,7 +14,7 @@ on:
   workflow_dispatch: {}         # manual "Run workflow" button — always sends
 
 permissions:
-  contents: read                # the bot keeps no state — nothing to commit
+  contents: write               # commits scorecard.json (the 📊 ledger) only
   actions: read                 # the guard reads this workflow's earlier runs
 
 concurrency:
@@ -52,4 +52,18 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          IBKR_FLEX_TOKEN: ${{ secrets.IBKR_FLEX_TOKEN }}
+          IBKR_FLEX_QUERY: ${{ secrets.IBKR_FLEX_QUERY }}
         run: python crash_bot.py
+      # the 📊 scorecard ledger is the bot's only state: commit it when the
+      # IBKR snapshot changed it (a GITHUB_TOKEN push never re-triggers runs)
+      - name: Save scorecard ledger
+        if: steps.guard.outputs.skip != '1'
+        run: |
+          git diff --quiet -- scorecard.json 2>/dev/null && git ls-files --error-unmatch scorecard.json >/dev/null 2>&1 && exit 0
+          [ -f scorecard.json ] || exit 0
+          git config user.name "crash-bot"
+          git config user.email "crash-bot@users.noreply.github.com"
+          git add scorecard.json
+          git commit -m "scorecard $(TZ=Asia/Singapore date +%F)"
+          git push || (git pull --rebase && git push)

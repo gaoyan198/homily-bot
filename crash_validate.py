@@ -387,4 +387,50 @@ assert all(len(p) <= 4000 for p in cb.chunks(sec)) and \
     "\n".join(cb.chunks(sec)).count("z") == 9000
 print("[9] Telegram split: ≤4000 per part, blank lines first, lossless .. PASS")
 
+# [10] 📊 scorecard: buys inferred from IBKR snapshots, shadow QQQ per stock
+import scorecard as sc
+def _x(day, rows):
+    ops = "".join(f'<OpenPosition symbol="{a}" position="{q}" costBasisMoney="{c}" '
+                  f'positionValue="{v}" levelOfDetail="SUMMARY"/>' for a, q, c, v in rows)
+    return (f'<FlexQueryResponse><FlexStatements><FlexStatement toDate="{day}">'
+            f'<OpenPositions>{ops}</OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>')
+d1, d2, d3 = (datetime.date(2026, 12, n) for n in (2, 18, 30))
+rd, p1 = sc.parse(_x("20261202", [("ANT", 1, 105, 110), ("AAPL", 7, 2000, 2600)]), ["AMZN", "ANT"])
+assert rd == d1 and p1["ANT"]["qty"] == 1 and p1["AMZN"]["qty"] == 0 and "AAPL" not in p1
+L1 = sc.update(None, rd, p1)
+assert L1["start"] == "2026-12-02" and L1["flows"] == [{"date": "2026-12-02", "sym": "ANT", "buy_usd": 110}]
+assert sc.update(L1, rd, p1) is L1, "same snapshot twice = no change"
+_, p2 = sc.parse(_x("20261218", [("ANT", 5, 545, 560)]), ["AMZN", "ANT"])
+L2 = sc.update(L1, d2, p2)
+assert L2["flows"][-1] == {"date": "2026-12-18", "sym": "ANT", "buy_usd": 440}, "buy = cost-basis increase"
+assert len(L1["flows"]) == 1, "update never mutates its input"
+_, p3 = sc.parse(_x("20261230", [("ANT", 4, 436, 480)]), ["AMZN", "ANT"])
+L3 = sc.update(L2, d3, p3)
+assert L3["flows"][-1]["sell_frac"] == 0.2 and L3["flows"][-1]["sell_usd"] == 120.0
+bench = [(d1, 100.0), (d2, 110.0), (d3, 120.0)]
+r = sc.score(L2, bench)    # 110/100 + 440/110 = 1.1 + 4 units of QQQ at 120 = 612
+assert abs(r["shadow"] - 612) < 1e-9 and r["picks"] == 560 and r["invested"] == 550
+assert r["diff_pct"] < 0 and "behind QQQ" in sc.line(L2, r, ["Anthropic"])
+r3 = sc.score(L3, bench)   # sell 20% of 5.1 units at 120 = 122.4 banked; picks 480+120
+assert abs(r3["shadow"] - (5.1 * 0.8 * 120 + 5.1 * 0.2 * 120)) < 1e-9 and r3["picks"] == 600
+assert sc.score(None, bench) is None and sc.line(None, None, []) is None
+assert sc.run({"scorecard": {}}, bench) is None, "nothing tracked -> no line"
+import os, tempfile
+with tempfile.TemporaryDirectory() as td:
+    os.environ.pop("IBKR_FLEX_TOKEN", None)
+    assert sc.run({"scorecard": {"track": ["ANT"]}}, bench, path=os.path.join(td, "x.json")) is None
+    os.environ["IBKR_FLEX_TOKEN"], os.environ["IBKR_FLEX_QUERY"] = "t", "q"
+    try:
+        pth = os.path.join(td, "x.json")
+        ln = sc.run({"scorecard": {"track": ["ANT"]}, "satellite": {"ANT": {"name": "Anthropic"}}},
+                    bench, fetch=lambda t, q: _x("20261202", [("ANT", 1, 105, 110)]), path=pth)
+        assert ln and "Scorecard</b> since 02 Dec (Anthropic)" in ln and os.path.exists(pth), ln
+        def _bad(t, q): raise OSError("ibkr down")
+        assert sc.run({"scorecard": {"track": ["ANT"]}}, bench, fetch=_bad, path=pth), \
+            "IBKR down -> yesterday's ledger still reads"
+    finally:
+        del os.environ["IBKR_FLEX_TOKEN"], os.environ["IBKR_FLEX_QUERY"]
+assert "📊 X" in cb.render(datetime.date(2026, 12, 10), legs, dict(plan, satellite=sats), score_line="📊 X")
+print("[10] scorecard: snapshot buys/sells, shadow QQQ, fail-soft ....... PASS")
+
 print("\nAll crash_bot checks passed.")

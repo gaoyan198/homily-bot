@@ -29,8 +29,9 @@ The owner runs it for discipline and to stay out of stock-picking, which
 cost far more. The meter uses SPY/QQQ dividend-adjusted closes (the
 tested series), not the UCITS funds' own prices.
 
-Stdlib only. No state files: everything is recomputed from price history
-and crash_plan.json on every run.
+Stdlib only. One state file: scorecard.json (the 📊 picks-vs-QQQ ledger,
+updated from IBKR and committed by the workflow); everything else is
+recomputed from price history and crash_plan.json on every run.
 """
 import datetime
 import html
@@ -41,6 +42,7 @@ import urllib.parse
 import urllib.request
 
 import thesis_check
+import scorecard
 
 try:                              # the signals engine lives in archive/;
     import signals                # a broken import must never block the
@@ -205,7 +207,7 @@ def _deep(today, scores):
 
 
 def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
-           alert_lines=None, reads=None, deep=None):
+           alert_lines=None, reads=None, deep=None, score_line=None):
     """Pure. ACTIONS FIRST (owner 2026-12-01: "too many words, not clear
     what I need to do"): what to do today, what to decide, what to set up;
     then one line per index and per stock; the full thesis and signal
@@ -307,6 +309,8 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
                 sig = " · " + e(signals.tag(reads.get(tk)))
             lines.append(f"{icon} <b>{e(c.get('name', tk))}</b> "
                          f"{_where((sat_prices or {}).get(tk))} · {word}{sig}")
+    if score_line:
+        lines.append(score_line)
 
     if deep:
         lines += satellite_block(sats, sat_prices or {}, scores=scores,
@@ -432,12 +436,13 @@ def main(today=None):
     today = today or (datetime.datetime.now(datetime.timezone.utc)
                       + datetime.timedelta(hours=8)).date()   # SGT
     plan = load_plan()
-    legs, errors = [], []
+    legs, errors, series = [], [], {}
     start = (datetime.date.fromisoformat(plan["start"])
              if plan.get("start") else None)
     for sym, name, fund in LEGS:
         try:
             s = fetch(sym)
+            series[sym] = s
         except Exception as e:                    # noqa: BLE001
             errors.append(str(e))
             continue
@@ -455,6 +460,13 @@ def main(today=None):
     # satellites + index legs the owner also wants read (crash_plan.json
     # "signals_also": QQQ) — info beside the −10% rule, never instead of it
     scores = thesis_check.load_scores()
+    # 📊 picks vs QQQ (scorecard.py): fail-soft, never blocks the message
+    score_line = None
+    if series.get("QQQ"):
+        try:
+            score_line = scorecard.run(plan, series["QQQ"])
+        except Exception as e:                    # noqa: BLE001
+            print(f"[scorecard] {type(e).__name__}: {e}")
     alert_lines, sig_lines, reads = signal_lines(
         {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
         today, scores)
@@ -464,11 +476,12 @@ def main(today=None):
                + "\nCheck the S&P/Nasdaq yourself before any buy.")
         if legs:
             msg += "\n\n" + render(today, legs, plan, sat_prices, scores,
-                                     sig_lines, alert_lines, reads)
+                                     sig_lines, alert_lines, reads,
+                                     score_line=score_line)
         send(msg)
         raise SystemExit(1)
     send(render(today, legs, plan, sat_prices, scores, sig_lines, alert_lines,
-                reads))
+                reads, score_line=score_line))
 
 
 if __name__ == "__main__":

@@ -29,6 +29,11 @@ signal detail below are added only on **Mondays** and the morning after a monthl
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
 - 💰 **cash pile**: what should be waiting, per index, if you followed every sheet
 - 🧾 **debt countdown**: what's left to repay before 31 Dec 2026
+- 📊 **scorecard** (`scorecard.py`, since 2026-12-02): every dollar that goes into
+  Amazon or Anthropic (`crash_plan.json` → `scorecard.track`) is matched by a shadow
+  buy of QQQ the same day; one line shows which pile is ahead. Buys are read from your
+  IBKR holdings each day (shares + cost basis up), so the S$600 auto-buy needs no typing.
+  The ledger is `scorecard.json`, committed by the workflow. Verdict 1 Dec 2027.
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
   Palantir, Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.
