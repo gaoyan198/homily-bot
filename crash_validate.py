@@ -410,7 +410,7 @@ assert "A &amp; Co: BUY level -15% and -20% hit</b> (now -21.0% from its high)" 
 assert "No amount set" in o10 and "no cap set" in o10 and "dip amounts and caps" in o10
 assert "Nothing to buy" not in o10 and "❔ Bee price unavailable today" in o10
 o10 = cb.render(q10, legs, dict(plan, dips={"AAA": {"name": "A", "amount_sgd": 500, "cap_sgd": 3000}}), dips={"AAA": r10})
-assert "Planned: S$1,000 (stop at S$3,000 in total)" in o10 and "amounts and caps" not in o10, "two levels = two buys"
+assert "amounts and caps" not in o10
 o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, new=[])})
 assert "📉" not in o10 and "🟩 A &amp; Co -21.0% · hit down to -20% · next buy -25%" in o10 and "Nothing to buy" in o10
 assert "⬜ A" in cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, dd=-0.04, new=[])}), "bounced back = not green"
@@ -436,9 +436,45 @@ try:
     assert "HYP" in d10 and "Hyp" in "\n".join(b10) and "Hyp" not in "\n".join(t10) and "Zed" not in "\n".join(b10)
 finally:
     sg.read_all = _orig
+# split: half now / half held unless Danny is positive; released by the first
+# breakout AFTER the hit; the cap trims; levels before the start never count
+C10 = {"name": "A", "amount_sgd": 200, "cap_sgd": 500, "danny_split": True}
+H10 = [(day10(2), -10), (day10(6), -15), (day10(8), -20)]
+M = lambda c=C10, start=1, t=9, **k: cb.dip_money(H10, c, day10(start), day10(t), **k)
+a = M()                                            # 200 + 200 + 100 (cap); Jan 6 and 8 fresh
+assert (a["buy"], a["hold"], a["held"], a["release"], a["capped"]) == (150, 150, 250, 0, True), a
+a = M(good=lambda d: d == day10(8), events=[day10(7)])
+assert (a["buy"], a["hold"], a["held"], a["release"], a["rel_date"]) == (200, 100, 0, 200, day10(7)), a
+assert M(events=[day10(8)])["held"] == 50, "a signal on the hit day itself doesn't release it"
+assert M(t=20, events=[day10(9)])["release"] == 0, "an old release is not repeated"
+a = M(dict(C10, danny_split=False))
+assert (a["buy"], a["hold"], a["held"]) == (300, 0, 0), "an index buys in full"
+assert M(start=7)["held"] == 100 and M(dict(C10, cap_sgd=400))["buy"] == 100, "start date and cap"
+assert cb.dip(series([100, 80, 101, 90]), day10(20))["all"] == [(day10(2), -10), (day10(2), -15), (day10(2), -20), (day10(6), -10)], "hits survive a new high"
+R = lambda **k: cb.render(q10, legs, dict(plan, dips={"AAA": C10}), dips={"AAA": dict(r10, **k)}, reads={"AAA": {"young": 23}})
+o10 = R(money=M())
+assert "👉 <b>Buy S$150 now</b>, hold S$150 until Danny's next breakout signal (trimmed" in o10 and "S$250 held" in o10, o10
+assert "full amount" not in o10 and "full amount" in sg.danny_check({"young": 3})
+assert "cap is used up: don't buy" in R(money=dict(M(), buy=0))
+o10 = R(new=[], money=M(good=lambda d: True) | {"release": 200, "rel_date": day10(7)})
+assert "🔓 <b>A: Danny's breakout signal fired</b> on Wed 07 Jan. 👉 <b>Buy the held S$200</b>" in o10 and "Nothing to buy" not in o10, o10
+# split_inputs: only bars known on the day; too little history = never good
+tb = tapes["TAPE"]; _o = (sg.danny_signal, sg.breakouts, sg.vh_breakouts); seen = []
+sg.danny_signal = lambda tk, b: (seen.append(b[-1][0]), NS(state="BOTTOMING"))[1]
+sg.breakouts = lambda b, look=10: len(b) == 390
+sg.vh_breakouts = lambda b, look=10: len(b) in (301, 395)
+try:
+    g10, e10 = sg.split_inputs("T", {"bars": tb}, [tb[300][0]])
+    assert g10(tb[300][0]) and not g10(tb[299][0]) and seen == [tb[300][0]]
+    assert e10 == [tb[389][0], tb[394][0]], "events strictly after the hit"
+    g10, e10 = sg.split_inputs("T", {"bars": tb[:60]}, [tb[20][0]])
+    assert not g10(tb[20][0]) and e10 == []
+finally:
+    sg.danny_signal, sg.breakouts, sg.vh_breakouts = _o
+assert sg.split_inputs("T", {"young": 5}, [D0])[1] == [] and sg.split_inputs("T", OSError(), [D0])[1] == []
 # auto-bought names: a breakout alert never asks for a second monthly buy
 ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
-assert "monthly auto-buy covers A" in ab and "Buy this month's" not in ab, ab
+assert "monthly auto-buy covers the rest" in ab and "Buy this month's" not in ab, ab
 print("[10] dip ladder: -10% then every 5%, once each, new high resets ... PASS")
 
 print("\nAll crash_bot checks passed.")

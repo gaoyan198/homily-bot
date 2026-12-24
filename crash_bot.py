@@ -20,7 +20,9 @@ What it prints (each morning Mon–Sat, ~08:41 SGT — every US close):
   🛒 buy sheet   — on the first weekday of the month, and on a trigger day
   📉 dip ladder  — Nasdaq-100, Amazon, Anthropic, HYPE: buy at -10% from the
                    all-time high, then every further 5% (crash_plan.json
-                   "dips"; untested, owner 2026-12-24). A leg listed there
+                   "dips"; untested, owner 2026-12-24). On the single names
+                   half of a buy waits for Danny's breakout signal unless he
+                   is positive that day (dip_money). A leg listed there
                    leaves the cash-pile rule below.
   📡 signals     — Danny + 🐳 whale reads on the satellite names only
                    (signals.py, reinstated 2026-11-30; info, never orders)
@@ -121,7 +123,7 @@ def dip(series, today):
     unfinished). -> {"dd", "hit" (levels hit since the peak, in whole %),
     "new" (those hit within 3 days, so a weekend hit reaches Monday),
     "next" (the next level)}."""
-    peak, hits, dd = 0.0, [], None
+    peak, hits, every, dd = 0.0, [], [], None
     for d, p in series or []:
         if d >= today:
             break
@@ -129,12 +131,47 @@ def dip(series, today):
             peak, hits = p, []
         dd = p / peak - 1
         while dd <= -(FIRST_DIP + DIP_STEP * len(hits)) / 100 + EPS:
+            every.append((d, -(FIRST_DIP + DIP_STEP * len(hits))))
             hits.append(d)
     if dd is None:
         return None
     lv = [-(FIRST_DIP + DIP_STEP * i) for i in range(len(hits) + 1)]
-    return {"dd": dd, "hit": lv[:-1], "next": lv[-1],
+    return {"dd": dd, "hit": lv[:-1], "next": lv[-1], "all": every,
             "new": [x for x, d in zip(lv, hits) if (today - d).days <= 3]}
+
+
+def dip_money(hits, cfg, start, today, good=lambda d: False, events=()):
+    """Pure. What the ladder says to do with money for one name, replayed
+    from `start` as if every alert was followed (the bot sees no accounts).
+    `hits` = dip()["all"]; `good(d)` = was Danny positive that day;
+    `events` = dates of his breakout signals. Rule (owner 2026-12-24): a
+    level is amount_sgd, trimmed to what is left under cap_sgd. With
+    danny_split and Danny not positive, half is bought and half is held
+    until the first breakout AFTER that day; a new high alone releases
+    nothing. -> {"buy": S$ on levels hit within 3 days, "hold": S$ held back
+    from those, "held": S$ still waiting now, "release": S$ released within
+    3 days, "rel_date", "capped": a fresh level got less than its amount}."""
+    amt, cap = cfg.get("amount_sgd") or 0, cfg.get("cap_sgd")
+    left = float("inf") if cap is None else cap
+    out = {"buy": 0, "hold": 0, "held": 0, "release": 0, "rel_date": None,
+           "capped": False}
+    for d, _lv in hits:
+        if d < start:
+            continue
+        full = min(amt, left)
+        left -= full
+        back = full / 2 if cfg.get("danny_split") and not good(d) else 0
+        if (today - d).days <= 3:
+            out["buy"] += full - back
+            out["hold"] += back
+            out["capped"] |= full < amt
+        rel = min((x for x in events if x > d), default=None)
+        if rel is None:
+            out["held"] += back
+        elif back and (today - rel).days <= 3:
+            out["release"] += back
+            out["rel_date"] = rel
+    return out
 
 
 def zone_by_day(series, zone=ZONE):
@@ -274,17 +311,33 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
     for tk, c in watch.items():
         r = dips.get(tk)
         if r and r["new"]:
-            amt, cap, n = c.get("amount_sgd"), c.get("cap_sgd"), len(r["new"])
+            cap, m = c.get("cap_sgd"), r.get("money")
+            if not c.get("amount_sgd") or not m:
+                do = "No amount set, so decide one before buying"
+            elif m["buy"] <= 0:
+                do = f"Your S${cap:,.0f} cap is used up: don't buy"
+            else:
+                do = f"👉 <b>Buy S${m['buy']:,.0f} now</b>"
+                if m["hold"]:
+                    do += (f", hold S${m['hold']:,.0f} until Danny's next "
+                           "breakout signal")
+                if m["capped"]:
+                    do += " (trimmed: this reaches your cap)"
             dip_alerts.append(
                 f"📉 <b>{e(c['name'])}: BUY level "
                 + " and ".join(f"{x}%" for x in r["new"])
-                + f" hit</b> (now {r['dd'] * 100:.1f}% from its high). "
-                + (f"Planned: S${amt * n:,.0f}" if amt else
-                   "No amount set, so decide one before buying")
-                + (f" (stop at S${cap:,.0f} in total)" if cap else
-                   " (no cap set)") + f". Next level {r['next']}%.")
+                + f" hit</b> (now {r['dd'] * 100:.1f}% from its high). {do}"
+                + (f". Cap S${cap:,.0f}" if cap else " (no cap set)")
+                + f". Next level {r['next']}%.")
             if signals is not None:
-                dip_alerts.append("  " + e(signals.danny_check((reads or {}).get(tk))))
+                dip_alerts.append("  " + e(signals.danny_check(
+                    (reads or {}).get(tk), c.get("danny_split"))))
+        m = (r or {}).get("money")
+        if m and m["release"]:
+            dip_alerts.append(
+                f"🔓 <b>{e(c['name'])}: Danny's breakout signal fired</b> on "
+                f"{m['rel_date']:%a %d %b}. 👉 <b>Buy the held "
+                f"S${m['release']:,.0f}</b> if you haven't yet.")
 
     verdicts = {}
     for tk in sats:
@@ -359,6 +412,8 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
                 f"{'🟩' if r['dd'] <= ZONE + EPS else '⬜'} {e(c['name'])} {r['dd'] * 100:+.1f}% · "
                 + (f"hit down to {r['hit'][-1]}% · next buy {r['next']}%"
                    if r["hit"] else f"first buy {r['next']}%")
+                + (f" · S${r['money']['held']:,.0f} held"
+                   if (r.get("money") or {}).get("held") else "")
                 + (" · " + e(signals.danny_short(reads.get(tk)))
                    if reads is not None and signals is not None else ""))
 
@@ -539,6 +594,21 @@ def main(today=None):
     alert_lines, sig_lines, reads = signal_lines(
         {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
         today, scores, extra=plan.get("dips"))
+    # what to buy / hold / release on each ladder name (Danny split)
+    if plan.get("dips_start"):
+        start = datetime.date.fromisoformat(plan["dips_start"])
+        for tk, c in (plan.get("dips") or {}).items():
+            if not dips.get(tk):
+                continue
+            r, good, events = (reads or {}).get(tk), lambda d: False, []
+            if c.get("danny_split") and signals is not None:
+                try:
+                    days = [d for d, _ in dips[tk]["all"] if d >= start]
+                    good, events = signals.split_inputs(tk, r, days)
+                except Exception as e:            # noqa: BLE001 - half + hold
+                    print(f"[dips] {tk} Danny split: {type(e).__name__}: {e}")
+            dips[tk]["money"] = dip_money(dips[tk]["all"], c, start, today,
+                                          good, events)
     if errors:
         msg = ("⚠️ <b>CRASH METER FAILED TODAY</b> — price data unavailable: "
                + html.escape("; ".join(errors), quote=False)
