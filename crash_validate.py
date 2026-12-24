@@ -387,76 +387,31 @@ assert all(len(p) <= 4000 for p in cb.chunks(sec)) and \
     "\n".join(cb.chunks(sec)).count("z") == 9000
 print("[9] Telegram split: ≤4000 per part, blank lines first, lossless .. PASS")
 
-# [10] 📊 scorecard: buys inferred from IBKR snapshots, shadow QQQ per stock
-import scorecard as sc
-def _x(day, rows):
-    ops = "".join(f'<OpenPosition symbol="{a}" position="{q}" costBasisMoney="{c}" '
-                  f'positionValue="{v}" levelOfDetail="SUMMARY"/>' for a, q, c, v in rows)
-    return (f'<FlexQueryResponse><FlexStatements><FlexStatement toDate="{day}">'
-            f'<OpenPositions>{ops}</OpenPositions></FlexStatement></FlexStatements></FlexQueryResponse>')
-d1, d2, d3 = (datetime.date(2026, 12, n) for n in (2, 18, 30))
-rd, p1 = sc.parse(_x("20261202", [("ANT", 1, 105, 110), ("AAPL", 7, 2000, 2600)]), ["AMZN", "ANT"])
-assert rd == d1 and p1["ANT"]["qty"] == 1 and p1["AMZN"]["qty"] == 0 and "AAPL" not in p1
-L1 = sc.update(None, rd, p1)
-assert L1["start"] == "2026-12-02" and L1["flows"] == [{"date": "2026-12-02", "sym": "ANT", "buy_usd": 110}]
-assert sc.update(L1, rd, p1) is L1, "same snapshot twice = no change"
-_, p2 = sc.parse(_x("20261218", [("ANT", 5, 545, 560)]), ["AMZN", "ANT"])
-L2 = sc.update(L1, d2, p2)
-assert L2["flows"][-1] == {"date": "2026-12-18", "sym": "ANT", "buy_usd": 440}, "buy = cost-basis increase"
-assert len(L1["flows"]) == 1, "update never mutates its input"
-_, p3 = sc.parse(_x("20261230", [("ANT", 4, 436, 480)]), ["AMZN", "ANT"])
-L3 = sc.update(L2, d3, p3)
-assert L3["flows"][-1]["sell_frac"] == 0.2 and L3["flows"][-1]["sell_usd"] == 120.0
-bench = [(d1, 100.0), (d2, 110.0), (d3, 120.0)]
-r = sc.score(L2, bench)    # 110/100 + 440/110 = 1.1 + 4 units of QQQ at 120 = 612
-assert abs(r["shadow"] - 612) < 1e-9 and r["picks"] == 560 and r["invested"] == 550
-assert r["diff_pct"] < 0 and "behind QQQ" in sc.line(L2, r, ["Anthropic"])
-r3 = sc.score(L3, bench)   # sell 20% of 5.1 units at 120 = 122.4 banked; picks 480+120
-assert abs(r3["shadow"] - (5.1 * 0.8 * 120 + 5.1 * 0.2 * 120)) < 1e-9 and r3["picks"] == 600
-assert sc.score(None, bench) is None and sc.line(None, None, []) is None
-assert sc.run({"scorecard": {}}, bench) is None, "nothing tracked -> no line"
-import os, tempfile
-with tempfile.TemporaryDirectory() as td:
-    os.environ.pop("IBKR_FLEX_TOKEN", None)
-    assert sc.run({"scorecard": {"track": ["ANT"]}}, bench, path=os.path.join(td, "x.json")) is None
-    os.environ["IBKR_FLEX_TOKEN"], os.environ["IBKR_FLEX_QUERY"] = "t", "q"
-    try:
-        pth = os.path.join(td, "x.json")
-        ln = sc.run({"scorecard": {"track": ["ANT"]}, "satellite": {"ANT": {"name": "Anthropic"}}},
-                    bench, fetch=lambda t, q: _x("20261202", [("ANT", 1, 105, 110)]), path=pth)
-        assert ln and "Scorecard</b> since 02 Dec (Anthropic)" in ln and os.path.exists(pth), ln
-        # two accounts: holdings summed; one failing = no update at all
-        os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"] = "t2", "q2"
-        p2 = os.path.join(td, "y.json")
-        two = lambda t, q: _x("20261202", [("ANT", 1, 105, 110)] if t == "t" else [("ANT", 2, 200, 220), ("AMZN", 1, 250, 255)])
-        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=two, path=p2)
-        with open(p2) as fh:
-            j2 = json.load(fh)
-        assert j2["last"]["ANT"]["qty"] == 3 and j2["last"]["AMZN"]["value"] == 255, j2
-        def half(t, q):
-            if t == "t2": raise OSError("second account down")
-            return _x("20261203", [("ANT", 1, 105, 110)])
-        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=half, path=p2)
-        with open(p2) as fh:
-            assert json.load(fh) == j2, "one account down -> ledger untouched (no fake sale)"
-        # an account added later: its holdings enter at that day's VALUE
-        del os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"]
-        p3 = os.path.join(td, "z.json")
-        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=two, path=p3)
-        os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"] = "t2", "q2"
-        late = lambda t, q: _x("20261218", [("ANT", 1, 105, 110)] if t == "t" else [("AMZN", 1, 250, 270)])
-        sc.run({"scorecard": {"track": ["AMZN", "ANT"]}}, bench, fetch=late, path=p3)
-        with open(p3) as fh:
-            j3 = json.load(fh)
-        assert j3["flows"][-1] == {"date": "2026-12-18", "sym": "AMZN", "buy_usd": 270} and j3["n_src"] == 2, j3
-        assert j3["last"]["AMZN"]["qty"] == 1 and len(j3["flows"]) == 2, j3
-        del os.environ["IBKR_FLEX_TOKEN_2"], os.environ["IBKR_FLEX_QUERY_2"]
-        def _bad(t, q): raise OSError("ibkr down")
-        assert sc.run({"scorecard": {"track": ["ANT"]}}, bench, fetch=_bad, path=pth), \
-            "IBKR down -> yesterday's ledger still reads"
-    finally:
-        del os.environ["IBKR_FLEX_TOKEN"], os.environ["IBKR_FLEX_QUERY"]
-assert "📊 X" in cb.render(datetime.date(2026, 12, 10), legs, dict(plan, satellite=sats), score_line="📊 X")
-print("[10] scorecard: snapshot buys/sells, shadow QQQ, fail-soft ....... PASS")
+# [10] 📉 dip watch: on only while the last close is past the trigger, today's
+# unfinished bar ignored, alert only when fresh, no order without an amount
+s10 = series([100, 85, 79, 78, 90])               # Thu 1, Fri 2, Mon 5, Tue 6, Wed 7
+day10 = lambda n: datetime.date(2026, 1, n)
+r10 = cb.dip(s10, -0.20, day10(7))                # Wed's own bar is dropped
+assert r10["on"] and r10["since"] == day10(5) and r10["new"] and abs(r10["dd"] + 0.22) < 1e-9, r10
+assert not cb.dip(s10, -0.20, day10(8))["on"], "back above the trigger = not a dip"
+assert not cb.dip(s10[:4], -0.20, day10(9))["new"], "4 days in: listed, no longer alerted"
+assert cb.dip(series([100, 80]), -0.20, day10(3))["on"], "exactly the trigger counts"
+assert cb.dip([], -0.2, day10(7)) is None and cb.dip(None, -0.2, day10(7)) is None
+w10 = {"AAA": {"name": "A & Co", "below": -0.2, "amount_sgd": None, "cap_sgd": None},
+       "BBB": {"name": "Bee", "below": -0.4}}
+q10 = datetime.date(2026, 12, 10)
+o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": r10, "BBB": None})
+assert "📉 <b>A &amp; Co dip</b>: -22% from its peak, past your -20% trigger" in o10, o10
+assert "No dip amount set" in o10 and "no cap set" in o10 and "dip amounts and caps" in o10
+assert "Nothing to buy" not in o10 and "❔ Bee price unavailable today · trigger -40%" in o10
+w10["AAA"].update(amount_sgd=500, cap_sgd=3000)
+o10 = cb.render(q10, legs, dict(plan, dips={"AAA": w10["AAA"]}), dips={"AAA": r10})
+assert "Planned dip buy: S$500 (stop at S$3,000 in total)" in o10 and "amounts and caps" not in o10
+o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, new=False)})
+assert "📉" not in o10 and "🟩 A &amp; Co -22% · DIP since 05 Jan" in o10 and "Nothing to buy" in o10
+# auto-bought names: a breakout alert never asks for a second monthly buy
+ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
+assert "monthly auto-buy covers A" in ab and "Buy this month's" not in ab, ab
+print("[10] dip watch: own triggers, fresh alerts, caps, auto-buys ....... PASS")
 
 print("\nAll crash_bot checks passed.")
