@@ -312,7 +312,7 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
         out.append(f"🚨 <b>{nm} {what}</b> — {ev['date']:%a %d %b} "
                    f"close above {level}, now {_g(conv(r['sig'].chips.last))}")
         if c.get("index"):
-            out.append(f"  👉 Nothing extra — your −10% rule decides {nm} buys.")
+            out.append(f"  👉 Nothing extra — your dip levels (−10% and lower) decide {nm} buys.")
         elif tk in sell:
             out.append(f"  ⛔ Don't buy — your sell rule for {nm} fired. "
                        "Decide first if you still own it.")

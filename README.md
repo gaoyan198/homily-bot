@@ -12,7 +12,8 @@ Since 2026-11-26 this repo runs one simple rule for new money:
 
 Beside that (owner 2026-12-24): S$600 Amazon + S$600 Anthropic are bought automatically
 every month and go up once the debt is cleared (June 2027). Extra money buys dips in the
-Nasdaq-100 (rule above), Amazon, Anthropic and HYPE.
+Nasdaq-100, Amazon, Anthropic and HYPE on the 📉 dip ladder below. The Nasdaq-100 has
+therefore left the cash-pile rule above, which now covers the S&P 500 only.
 
 Every morning Monday–Saturday at ~08:41 SGT (a Claude cloud routine pushes `heartbeat.txt`, which starts the run; GitHub's own timer is only an 11:17 backup, and a guard sends at most one per day; so every US trading day's close reaches you
 the next morning), `crash_bot.py` sends one Telegram message, ACTIONS FIRST (owner 2026-12-01: "too many words, not
@@ -33,10 +34,11 @@ signal detail below are added only on **Mondays** and the morning after a monthl
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
 - 💰 **cash pile**: what should be waiting, per index, if you followed every sheet
 - 🧾 **debt countdown**: what's left to repay before 30 Jun 2027
-- 📉 **dip watch** (owner 2026-12-24): Amazon −20%, Anthropic −30%, HYPE (Hyperliquid)
-  −40% from their highest close. You get one alert when a trigger is crossed (repeated for
-  up to 3 days), and the line stays 🟩 only while the price is still past it. The triggers
-  are guesses, not tested, and a single name may never recover, so set `amount_sgd` and
+- 📉 **dip ladder** (owner 2026-12-24): Nasdaq-100, Amazon, Anthropic and HYPE
+  (Hyperliquid) all work the same way: buy at 10% below the all-time high (highest close),
+  then again at −15%, −20%, −25%, −30% and so on. Each level alerts once (repeated for up
+  to 3 days); a bounce never repeats a level, and a new all-time high resets the ladder.
+  Untested, and a single name may never recover, so set `amount_sgd` (per level) and
   `cap_sgd` per name. The bot can't see what you've already bought: the cap is a reminder.
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
   Palantir, Anthropic), its distance from its peak (information only), and what
@@ -68,11 +70,11 @@ signal detail below are added only on **Mondays** and the morning after a monthl
 
 | field | meaning |
 |---|---|
-| `monthly_usd` | new money per month once the debt is gone (total for both indices) |
+| `monthly_usd` | new money per month once the debt is gone (S&P 500 cash-pile rule) |
 | `start` | first month the rule runs (now 2027-07-01, after the debt) |
-| `split` | S&P vs Nasdaq share (default 50/50) |
+| `split` | share per index under the cash-pile rule (S&P 500 only since 2026-12-24) |
 | `debt.balance_sgd` / `as_of` | what's left to repay; update it when you pay some off |
-| `dips` | per name: `below` (trigger), `amount_sgd` per dip, `cap_sgd` in total |
+| `dips` | per name: `amount_sgd` at each level, `cap_sgd` in total |
 | `satellite` | per stock: `thesis` (printed daily) and `breaks_if` (your sell conditions), in your own words; optional `signal_tape` = read the signals off a longer-listed twin |
 
 ## Honesty
