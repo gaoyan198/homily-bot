@@ -106,7 +106,7 @@ def read(tk, cfg, fetch=fetch_daily, today=None):
         fx = lb[-1][4] / bars[-1][4]
     sig = danny_signal(tk, bars)
     return {"sig": sig, "tape": tape, "n": len(bars), "fx": fx,
-            "brk": breakouts(bars), "vh": vh_breakouts(bars)}
+            "bars": bars, "brk": breakouts(bars), "vh": vh_breakouts(bars)}
 
 
 def breakouts(bars, look=BRK_LOOK):
@@ -245,16 +245,42 @@ def danny_short(r):
             + (" 🐳" if s.whale.whale else ""))
 
 
-def danny_check(r):
+def split_inputs(tk, r, days):
+    """For the dip ladder's split. `days` = dates levels were hit. -> (good,
+    events): good(d) = his state on that day's bars was a yes (ACCUMULATE or
+    BOTTOMING); events = dates of ⤴ breakout+🐳 or 🕳⤴ vol-hole breakouts
+    after the first of `days`. Everything is read on the bars known that
+    day. Under MIN_BARS of history nothing is readable: never good, no event."""
+    if not days or not isinstance(r, dict) or not r.get("bars"):
+        return (lambda d: False), []
+    bars = r["bars"]
+    upto = lambda d: [b for b in bars if b[0] <= d]
+    yes = set()
+    for d in set(days):
+        pre = upto(d)
+        if len(pre) >= MIN_BARS and danny_signal(tk, pre).state in ("ACCUMULATE", "BOTTOMING"):
+            yes.add(d)
+    events = []
+    for i in range(max(MIN_BARS, len(upto(min(days))) + 1), len(bars) + 1):
+        pre = bars[:i]
+        if breakouts(pre, look=1) or vh_breakouts(pre, look=1):
+            events.append(pre[-1][0])
+    return (lambda d: d in yes), events
+
+
+def danny_check(r, split=False):
     """Pure. -> his checks in his order (monthly trend, weekly trend, chip
-    support, whales) for a dip level that was just hit. Information beside
-    the ladder, never a veto: he pauses adds in a broken trend, which is
-    where a deep ladder buys (owner 2026-12-24: keep buying deeper)."""
+    support, whales) for a dip level that was just hit. Never a veto: he
+    pauses adds in a broken trend, which is where a deep ladder buys. On
+    `split` names his read decides how much waits (crash_bot.dip_money); an
+    index gets the full amount whatever he says (owner 2026-12-24)."""
+    tail = ("" if split else
+            " Information only: an index gets the full amount.")
     if r is None or isinstance(r, Exception):
-        return "🧭 Danny's checks unavailable today. Your ladder decides."
+        return "🧭 Danny's checks unavailable today." + tail
     if "young" in r:
         return ("🧭 Danny's checks: too new to read "
-                f"({r['young']} of {MIN_BARS} trading days). Your ladder decides.")
+                f"({r['young']} of {MIN_BARS} trading days)." + tail)
     s = r["sig"]
     conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
     ok = lambda b: "✅" if b else "❌"
@@ -265,8 +291,7 @@ def danny_check(r):
     else:
         sup = "at support ❌ (none below)"
     return (f"🧭 {danny_short(r)} — monthly trend {ok(s.monthly_up)} · weekly "
-            f"trend {week} · {sup} · whales {ok(s.whale.whale)}. "
-            "Information only: your ladder decides.")
+            f"trend {week} · {sup} · whales {ok(s.whale.whale)}." + tail)
 
 
 def block(sats, reads, today=None):
@@ -357,7 +382,7 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
             out.append(f"  ⛔ Don't buy — your sell rule for {nm} fired. "
                        "Decide first if you still own it.")
         elif c.get("auto_buy_sgd"):
-            out.append(f"  👉 Nothing extra — your monthly auto-buy covers {nm}.")
+            out.append(f"  👉 Only the held dip money, if listed above. Your monthly auto-buy covers the rest.")
         else:
             out.append(f"  👉 <b>Buy this month's {nm} amount in {session} US "
                        "session</b> if you haven't yet. No extra money.")

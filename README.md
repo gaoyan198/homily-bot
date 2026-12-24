@@ -38,12 +38,19 @@ signal detail below are added only on **Mondays** and the morning after a monthl
   (Hyperliquid) all work the same way: buy at 10% below the all-time high (highest close),
   then again at −15%, −20%, −25%, −30% and so on. Each level alerts once (repeated for up
   to 3 days); a bounce never repeats a level, and a new all-time high resets the ladder.
-  Untested, and a single name may never recover, so set `amount_sgd` (per level) and
-  `cap_sgd` per name. The bot can't see what you've already bought: the cap is a reminder.
+  S$200 a level; caps S$1,800 per name, S$1,000 for HYPE. The bot can't see your accounts:
+  it assumes you followed every alert since `dips_start`. The ladder itself is untested.
+- ✂️ **the Danny split** (owner 2026-12-24): the Nasdaq-100 always gets the full amount. On
+  Amazon, Anthropic and HYPE, if his read on the day a level hits is ⭐ buy zone or 🔵
+  turning up, buy it all; otherwise buy half and hold half until his next breakout signal
+  (⤴ breakout+🐳 or 🕳⤴ vol-hole), when a 🔓 line says to buy the held money. The nearest
+  test (archive/BACKTEST_RESULTS.md §55, adding in stages) cost about 2–7% on average and
+  softened the worst cases, so this is insurance, not extra return. On HYPE his signals
+  are untested, and Anthropic is always half/half until it has 75 trading days (~March 2027).
 - 🧭 **Danny's checks on the ladder** (owner 2026-12-24): each ladder line carries his read,
   and a level alert lists his checks in his order: monthly trend → weekly trend → is the
-  price at a chip-support shelf → are whales buying the dip. The ladder decides whether you
-  buy; his checks never block a level, because he pauses in a broken trend and that is where
+  price at a chip-support shelf → are whales buying the dip. His checks can hold back half a
+  buy but never block a level, because he pauses in a broken trend and that is where
   a deep ladder buys. His other rules: signals time adds, never sales; add at support, not in
   the air between shelves; ignore the daily candle colour. Left out because our own tests
   found no edge: the descending ribbon, the red-candle ignition and the confirmation ladder
@@ -83,7 +90,8 @@ signal detail below are added only on **Mondays** and the morning after a monthl
 | `start` | first month the rule runs (now 2027-07-01, after the debt) |
 | `split` | share per index under the cash-pile rule (S&P 500 only since 2026-12-24) |
 | `debt.balance_sgd` / `as_of` | what's left to repay; update it when you pay some off |
-| `dips` | per name: `amount_sgd` at each level, `cap_sgd` in total |
+| `dips` | per name: `amount_sgd` at each level, `cap_sgd` in total, `danny_split` on/off |
+| `dips_start` | levels hit before this date don't count |
 | `satellite` | per stock: `thesis` (printed daily) and `breaks_if` (your sell conditions), in your own words; optional `signal_tape` = read the signals off a longer-listed twin |
 
 ## Honesty
