@@ -472,6 +472,11 @@ try:
 finally:
     sg.danny_signal, sg.breakouts, sg.vh_breakouts = _o
 assert sg.split_inputs("T", {"young": 5}, [D0])[1] == [] and sg.split_inputs("T", OSError(), [D0])[1] == []
+# no index legs (S&P 500 dropped 2026-12-24): no index block, no setup nag
+o10 = cb.render(q10, [], {"dips": {"AAA": C10}}, dips={"AAA": dict(r10, new=[])}, deep=True)
+assert "<b>Index</b>" not in o10 and "monthly amount" not in o10 and "Dip ladder" in o10, o10
+assert "not a tested edge" in o10 and "Nothing to buy" in o10
+assert not cb.load_plan()["split"] and "SPY" not in cb.load_plan()["signals_also"]
 # auto-bought names: a breakout alert never asks for a second monthly buy
 ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
 assert "monthly auto-buy covers the rest" in ab and "Buy this month's" not in ab, ab
