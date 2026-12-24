@@ -18,6 +18,8 @@ What it prints (each morning Mon–Sat, ~08:41 SGT — every US close):
   💰 cash pile   — what should be waiting, per leg, if the sheet was followed
   🧾 debt        — countdown to debt-free (crash_plan.json "debt")
   🛒 buy sheet   — on the first weekday of the month, and on a trigger day
+  📉 dip watch   — Amazon, Anthropic, HYPE vs their own triggers
+                   (crash_plan.json "dips"; untested, capped, owner 2026-12-24)
   📡 signals     — Danny + 🐳 whale reads on the satellite names only
                    (signals.py, reinstated 2026-11-30; info, never orders)
 
@@ -29,9 +31,8 @@ The owner runs it for discipline and to stay out of stock-picking, which
 cost far more. The meter uses SPY/QQQ dividend-adjusted closes (the
 tested series), not the UCITS funds' own prices.
 
-Stdlib only. One state file: scorecard.json (the 📊 picks-vs-QQQ ledger,
-updated from IBKR and committed by the workflow); everything else is
-recomputed from price history and crash_plan.json on every run.
+Stdlib only, no state: everything is recomputed from price history and
+crash_plan.json on every run.
 """
 import datetime
 import html
@@ -42,7 +43,6 @@ import urllib.parse
 import urllib.request
 
 import thesis_check
-import scorecard
 
 try:                              # the signals engine lives in archive/;
     import signals                # a broken import must never block the
@@ -107,6 +107,26 @@ def meter(series, zone=ZONE):
     return {"date": d, "price": p, "dd": p / peak - 1, "peak": peak,
             "peak_date": peak_date, "on": on, "since": since,
             "deepest": deepest, "trigger_today": on and since == d}
+
+
+def dip(series, below, today):
+    """Pure. One single-name dip read, or None without a closed bar. Unlike
+    the index zone this does NOT stay open until a new high: the name counts
+    as a dip only while its last close is at or under the trigger. Bars dated
+    `today` are dropped (crypto trades around the clock, so today's bar is
+    unfinished). -> {"dd", "on", "since" (first close of this dip), "new"
+    (began within 3 days, so a Saturday or Sunday start reaches Monday)}."""
+    peak, since, dd = 0.0, None, None
+    for d, p in series or []:
+        if d >= today:
+            break
+        peak = max(peak, p)
+        dd = p / peak - 1
+        since = (since or d) if dd <= below + EPS else None
+    if dd is None:
+        return None
+    return {"dd": dd, "on": since is not None, "since": since,
+            "new": since is not None and (today - since).days <= 3}
 
 
 def zone_by_day(series, zone=ZONE):
@@ -207,13 +227,14 @@ def _deep(today, scores):
 
 
 def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
-           alert_lines=None, reads=None, deep=None, score_line=None):
+           alert_lines=None, reads=None, deep=None, dips=None):
     """Pure. ACTIONS FIRST (owner 2026-12-01: "too many words, not clear
     what I need to do"): what to do today, what to decide, what to set up;
     then one line per index and per stock; the full thesis and signal
     detail only on `deep` days (Mondays / after a monthly check).
     `legs` = [(sym, name, fund, meter_dict, pile_dict|None)];
-    `sat_prices` = {ticker: series|None}; `reads` = signals.read_all()."""
+    `sat_prices` = {ticker: series|None}; `reads` = signals.read_all();
+    `dips` = {ticker: dip()|None} for crash_plan.json "dips"."""
     e = lambda x: html.escape(str(x), quote=False)
     sats = plan.get("satellite") or {}
     if deep is None:
@@ -239,6 +260,21 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
                          if m["on"] else
                          f"ADD US${amt:,.0f} to the {e(name)} cash pile (zone closed)")
 
+    watch = plan.get("dips") or {}
+    dips = dips or {}
+    dip_alerts = []
+    for tk, c in watch.items():
+        r = dips.get(tk)
+        if r and r["new"]:
+            amt, cap = c.get("amount_sgd"), c.get("cap_sgd")
+            dip_alerts.append(
+                f"📉 <b>{e(c['name'])} dip</b>: {r['dd'] * 100:.0f}% from its "
+                f"peak, past your {c['below'] * 100:.0f}% trigger. "
+                + (f"Planned dip buy: S${amt:,.0f}" if amt else
+                   "No dip amount set, so decide one before buying")
+                + (f" (stop at S${cap:,.0f} in total)" if cap else
+                   " (no cap set)"))
+
     verdicts = {}
     for tk in sats:
         st = ((scores or {}).get("stocks") or {}).get(tk)
@@ -247,8 +283,9 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
     lines = [f"🎯 <b>{today:%a %d %b}</b>"]
     if sheet:
         lines += ["👉 <b>DO TODAY</b>"] + [f"· {s}" for s in sheet]
+    lines += dip_alerts                 # 📉 a dip trigger was just crossed
     lines += alert_lines or []          # 🚨 best signal fired
-    if not sheet and not alert_lines:
+    if not sheet and not alert_lines and not dip_alerts:
         why = ""
         if any(m["on"] for *_, m, _ in legs) and not started:
             why = (f" — buy zones are open, but your plan starts {e(plan['start'])}"
@@ -281,6 +318,8 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         setup.append("debt balance")
     setup += [f"{e(sats[tk].get('name', tk))} thesis" for tk, r in verdicts.items()
               if r and r["bull"] is None]
+    if any(not c.get("amount_sgd") or not c.get("cap_sgd") for c in watch.values()):
+        setup.append("dip amounts and caps")
     if setup:
         lines.append("✍️ <i>Still to set (crash_plan.json): "
                      + " · ".join(setup) + "</i>")
@@ -298,6 +337,16 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
     if bal is not None:
         lines.append(debt_line(plan.get("debt") or {}, today))
 
+    if watch:
+        lines += ["", "<b>Dip watch</b> — your own triggers (untested)"]
+        for tk, c in watch.items():
+            r = dips.get(tk)
+            trig = f"trigger {c['below'] * 100:.0f}%"
+            lines.append(
+                f"❔ {e(c['name'])} price unavailable today · {trig}" if not r else
+                f"{'🟩' if r['on'] else '⬜'} {e(c['name'])} {r['dd'] * 100:+.0f}% · "
+                + (f"DIP since {r['since']:%d %b} ({trig})" if r["on"] else trig))
+
     if sats:
         lines += ["", "<b>Your stocks</b>"]
         for tk, c in sats.items():
@@ -309,8 +358,6 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
                 sig = " · " + e(signals.tag(reads.get(tk)))
             lines.append(f"{icon} <b>{e(c.get('name', tk))}</b> "
                          f"{_where((sat_prices or {}).get(tk))} · {word}{sig}")
-    if score_line:
-        lines.append(score_line)
 
     if deep:
         lines += satellite_block(sats, sat_prices or {}, scores=scores,
@@ -328,8 +375,8 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
                     scores=None, today=None):
     """Pure. The daily thesis reminder. `sats` = crash_plan.json "satellite"
     ({ticker: {name, thesis[], breaks_if[]}}); `prices` = {ticker: series or
-    None}. Distance from peak is INFORMATION ONLY — no buy zone for single
-    stocks: waiting for single-name dips lost to scheduled buying every time
+    None}. Distance from peak is INFORMATION ONLY here; the owner's dip
+    triggers live in the separate dip watch. Why they stay small and capped: waiting for single-name dips lost to scheduled buying every time
     the old repo tested it (archive/BACKTEST_RESULTS §5f/§17/§30), and a
     single company, unlike the index, can fall and never come back."""
     if not sats:
@@ -460,13 +507,15 @@ def main(today=None):
     # satellites + index legs the owner also wants read (crash_plan.json
     # "signals_also": QQQ) — info beside the −10% rule, never instead of it
     scores = thesis_check.load_scores()
-    # 📊 picks vs QQQ (scorecard.py): fail-soft, never blocks the message
-    score_line = None
-    if series.get("QQQ"):
+    # 📉 dip watch: fail-soft, a missing price prints as unavailable
+    dips = {}
+    for tk, c in (plan.get("dips") or {}).items():
         try:
-            score_line = scorecard.run(plan, series["QQQ"])
+            s = sat_prices.get(tk) or fetch(c["yahoo"], tries=2, min_bars=1)
+            dips[tk] = dip(s, c["below"], today)
         except Exception as e:                    # noqa: BLE001
-            print(f"[scorecard] {type(e).__name__}: {e}")
+            print(f"[dips] {tk}: {type(e).__name__}: {e}")
+            dips[tk] = None
     alert_lines, sig_lines, reads = signal_lines(
         {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
         today, scores)
@@ -477,11 +526,11 @@ def main(today=None):
         if legs:
             msg += "\n\n" + render(today, legs, plan, sat_prices, scores,
                                      sig_lines, alert_lines, reads,
-                                     score_line=score_line)
+                                     dips=dips)
         send(msg)
         raise SystemExit(1)
     send(render(today, legs, plan, sat_prices, scores, sig_lines, alert_lines,
-                reads, score_line=score_line))
+                reads, dips=dips))
 
 
 if __name__ == "__main__":

@@ -10,6 +10,10 @@ Since 2026-11-26 this repo runs one simple rule for new money:
    that is invested on arrival until the index makes a new all-time high.
 4. **Never with borrowed money.**
 
+Beside that (owner 2026-12-24): S$600 Amazon + S$600 Anthropic are bought automatically
+every month and go up once the debt is cleared (June 2027). Extra money buys dips in the
+Nasdaq-100 (rule above), Amazon, Anthropic and HYPE.
+
 Every morning Monday–Saturday at ~08:41 SGT (a Claude cloud routine pushes `heartbeat.txt`, which starts the run; GitHub's own timer is only an 11:17 backup, and a guard sends at most one per day; so every US trading day's close reaches you
 the next morning), `crash_bot.py` sends one Telegram message, ACTIONS FIRST (owner 2026-12-01: "too many words, not
 clear what I need to do"): 👉 what to do today · ⚠️ what to decide (🚨/🔴 verdicts) ·
@@ -28,12 +32,12 @@ signal detail below are added only on **Mondays** and the morning after a monthl
   It says so if that stock's own sell rule has fired.
 - 🎯 **deal meter**: how far each index is from its peak, and whether its zone is open
 - 💰 **cash pile**: what should be waiting, per index, if you followed every sheet
-- 🧾 **debt countdown**: what's left to repay before 31 Dec 2026
-- 📊 **scorecard** (`scorecard.py`, since 2026-12-02): every dollar that goes into
-  Amazon or Anthropic (`crash_plan.json` → `scorecard.track`) is matched by a shadow
-  buy of QQQ the same day; one line shows which pile is ahead. Buys are read from your
-  IBKR holdings each day (shares + cost basis up), so the S$600 auto-buy needs no typing.
-  The ledger is `scorecard.json`, committed by the workflow. Verdict 1 Dec 2027.
+- 🧾 **debt countdown**: what's left to repay before 30 Jun 2027
+- 📉 **dip watch** (owner 2026-12-24): Amazon −20%, Anthropic −30%, HYPE (Hyperliquid)
+  −40% from their highest close. You get one alert when a trigger is crossed (repeated for
+  up to 3 days), and the line stays 🟩 only while the price is still past it. The triggers
+  are guesses, not tested, and a single name may never recover, so set `amount_sgd` and
+  `cap_sgd` per name. The bot can't see what you've already bought: the cap is a reminder.
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
   Palantir, Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.
@@ -65,9 +69,10 @@ signal detail below are added only on **Mondays** and the morning after a monthl
 | field | meaning |
 |---|---|
 | `monthly_usd` | new money per month once the debt is gone (total for both indices) |
-| `start` | first month the rule runs (default 2027-01-01) |
+| `start` | first month the rule runs (now 2027-07-01, after the debt) |
 | `split` | S&P vs Nasdaq share (default 50/50) |
 | `debt.balance_sgd` / `as_of` | what's left to repay; update it when you pay some off |
+| `dips` | per name: `below` (trigger), `amount_sgd` per dip, `cap_sgd` in total |
 | `satellite` | per stock: `thesis` (printed daily) and `breaks_if` (your sell conditions), in your own words; optional `signal_tape` = read the signals off a longer-listed twin |
 
 ## Honesty

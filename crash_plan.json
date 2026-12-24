@@ -1,13 +1,13 @@
 {
- "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way). signal_tape = read the Danny/whale signals off a longer-listed twin (SKHY's US ADR only listed 2026-07-10, so it reads SK hynix's Korean listing 000660.KS). SKHY and PLTR were added 2026-11-30 with empty thesis/bear_case/breaks_if — fill them in your own words. signals_also = extra names that get the Danny/whale signals only (no thesis, no monthly check) — SPY and QQQ, the two indices you crash-buy. AMZN and ANT are conviction holds (3–5 years minimum): no breaks_if by the owner's choice (2026-12-01) — the monthly check still scores them, but nothing can fire a 🚨 SELL. scorecard = the stocks whose every buy is matched by a shadow QQQ buy (scorecard.py; owner 2026-12-03: bullish long-term only on Amazon and Anthropic).",
+ "_comment": "Owner settings for crash_bot.py. monthly_usd = total new money per month AFTER the debt is gone (split across the two legs below). start = first month the rule runs. debt.balance_sgd = what is left to repay; update it (and as_of) whenever you pay some off. satellite = the stocks you hold on conviction: thesis is printed every day; bear_case is printed daily too (the other side, so you never only hear the bull story); breaks_if is what would make you sell (edit both in your own words; add the third company the same way). signal_tape = read the Danny/whale signals off a longer-listed twin (SKHY's US ADR only listed 2026-07-10, so it reads SK hynix's Korean listing 000660.KS). SKHY and PLTR were added 2026-11-30 with empty thesis/bear_case/breaks_if — fill them in your own words. signals_also = extra names that get the Danny/whale signals only (no thesis, no monthly check) — SPY and QQQ, the two indices you crash-buy. AMZN and ANT are conviction holds (3–5 years minimum): no breaks_if by the owner's choice (2026-12-01) — the monthly check still scores them, but nothing can fire a 🚨 SELL. auto_buy_sgd = bought automatically every month in the long-term account (owner 2026-12-24: S$600 each, to rise once the debt is gone, June 2027); the bot never asks you to place it. dips = single names to buy on a dip, with money on top of the auto-buys: below = the trigger, as a fraction under the highest close (AMZN/ANT/HYPE numbers are untested guesses, 2026-12-24); amount_sgd = what you'd spend on one dip, cap_sgd = the most you'd ever put into that name by dip buying (null = not decided yet).",
  "monthly_usd": null,
- "start": "2027-01-01",
+ "start": "2027-07-01",
  "split": {
   "SPY": 0.5,
   "QQQ": 0.5
  },
  "debt": {
-  "target": "2026-12-31",
+  "target": "2027-06-30",
   "balance_sgd": null,
   "as_of": null
  },
@@ -79,7 +79,8 @@
     "robotics spend never shows up as better retail margins",
     "free cash flow stays deeply negative (reported ≈−$42B over 12 months on ~$220B capex) with no AWS acceleration to show for it"
    ],
-   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)"
+   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)",
+   "auto_buy_sgd": 600
   },
   "PLTR": {
    "name": "Palantir",
@@ -120,7 +121,8 @@
     "https://www.refine.ink/blog/situational-awareness-lp-q3-2026-letter",
     "https://slice.cc/investmentguru/posts/leopold-aschenbrenner-situational-awareness-q3-letter-analysis-nov-28"
    ],
-   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)"
+   "hold": "conviction hold, 3–5 years minimum — no sell rules (owner 2026-12-01)",
+   "auto_buy_sgd": 600
   }
  },
  "signals_also": {
@@ -137,11 +139,27 @@
    "index": true
   }
  },
- "scorecard": {
-  "track": [
-   "AMZN",
-   "ANT"
-  ],
-  "bench": "QQQ"
+ "dips": {
+  "AMZN": {
+   "name": "Amazon",
+   "yahoo": "AMZN",
+   "below": -0.2,
+   "amount_sgd": null,
+   "cap_sgd": null
+  },
+  "ANT": {
+   "name": "Anthropic",
+   "yahoo": "ANT",
+   "below": -0.3,
+   "amount_sgd": null,
+   "cap_sgd": null
+  },
+  "HYPE": {
+   "name": "Hyperliquid",
+   "yahoo": "HYPE32196-USD",
+   "below": -0.4,
+   "amount_sgd": null,
+   "cap_sgd": null
+  }
  }
 }
