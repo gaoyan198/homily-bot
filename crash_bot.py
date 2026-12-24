@@ -3,7 +3,11 @@
 Crash-buying bot — the whole strategy, in one file.
 ===================================================
 
-What it does (owner's rule, 2026-11-26):
+Since 2026-12-24 every buy comes from the 📉 dip ladder below; the S&P 500 was
+dropped ("all in on tech") and the cash-pile rule has no legs. Its code stays,
+switched off by an empty crash_plan.json "split".
+
+The cash-pile rule (owner, 2026-11-26; OFF):
   * Two index legs: S&P 500 (bought as CSPX) and Nasdaq-100 (bought as XNAS),
     split per crash_plan.json.
   * The monthly money WAITS in a cash pile (T-bill / money-market / IBKR
@@ -376,7 +380,7 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         lines.append(f"ℹ️ <i>{', '.join(held_red)}: risks scored high this month "
                      "— conviction hold, nothing to do</i>")
     setup = []
-    if not monthly:
+    if legs and not monthly:
         setup.append("monthly amount")
     if (plan.get("debt") or {}).get("balance_sgd") is None:
         setup.append("debt balance")
@@ -388,7 +392,8 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         lines.append("✍️ <i>Still to set (crash_plan.json): "
                      + " · ".join(setup) + "</i>")
 
-    lines += ["", "<b>Index</b> — your −10% rule"]
+    if legs:
+        lines += ["", "<b>Index</b> — your −10% rule"]
     for sym, name, fund, m, _ in legs:
         state = ("buy zone ON" if m["on"] else
                  f"zone at −10% ({(m['dd'] - ZONE) * 100:.1f} pts away)")
@@ -433,7 +438,9 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         lines += satellite_block(sats, sat_prices or {}, scores=scores,
                                  today=today)
         lines += sig_lines or []
-        lines.append("<i>not an edge: tested ≈1% behind plain monthly buying "
+        lines.append("<i>the ladder is your own rule, not a tested edge. Never "
+                     "with borrowed money.</i>" if not legs else
+                     "<i>not an edge: tested ≈1% behind plain monthly buying "
                      "(worst decade −7%) — the price of the discipline. Never "
                      "with borrowed money.</i>")
     else:
@@ -560,7 +567,7 @@ def main(today=None):
     start = (datetime.date.fromisoformat(plan["start"])
              if plan.get("start") else None)
     for sym, name, fund in LEGS:
-        if sym in (plan.get("dips") or {}):       # bought on the ladder instead
+        if sym not in (plan.get("split") or {}):  # not on the cash-pile rule
             continue
         try:
             s = fetch(sym)
