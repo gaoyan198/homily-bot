@@ -229,6 +229,46 @@ def tag(r):
     return out
 
 
+DANNY_SAYS = {"ACCUMULATE": "buy zone", "HOLD": "wait for support",
+              "PULLBACK": "dip forming", "BOTTOMING": "turning up",
+              "CAUTION": "pause"}
+
+
+def danny_short(r):
+    """Pure. -> 'Danny ⭐ buy zone 🐳' for a dip-ladder line."""
+    if r is None or isinstance(r, Exception):
+        return "Danny n/a"
+    if "young" in r:
+        return "Danny: too new"
+    s = r["sig"]
+    return (f"Danny {ICON[s.state]} {DANNY_SAYS[s.state]}"
+            + (" 🐳" if s.whale.whale else ""))
+
+
+def danny_check(r):
+    """Pure. -> his checks in his order (monthly trend, weekly trend, chip
+    support, whales) for a dip level that was just hit. Information beside
+    the ladder, never a veto: he pauses adds in a broken trend, which is
+    where a deep ladder buys (owner 2026-12-24: keep buying deeper)."""
+    if r is None or isinstance(r, Exception):
+        return "🧭 Danny's checks unavailable today. Your ladder decides."
+    if "young" in r:
+        return ("🧭 Danny's checks: too new to read "
+                f"({r['young']} of {MIN_BARS} trading days). Your ladder decides.")
+    s = r["sig"]
+    conv = (lambda x: x * r["fx"]) if r.get("fx") else (lambda x: x)
+    ok = lambda b: "✅" if b else "❌"
+    week = {"RED": "✅", "AMBER": "🟡"}.get(s.weekly.circle, "❌")
+    if s.add_zone:
+        lo, hi = (_g(conv(x)) for x in s.add_zone)
+        sup = f"at support {ok(s.chips.last <= s.add_zone[1])} ({lo}–{hi})"
+    else:
+        sup = "at support ❌ (none below)"
+    return (f"🧭 {danny_short(r)} — monthly trend {ok(s.monthly_up)} · weekly "
+            f"trend {week} · {sup} · whales {ok(s.whale.whale)}. "
+            "Information only: your ladder decides.")
+
+
 def block(sats, reads, today=None):
     """Pure. -> lines for the 📡 SIGNALS section. `reads` = {tk: read()
     result | Exception | None}."""

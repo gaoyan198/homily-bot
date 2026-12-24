@@ -283,6 +283,8 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
                    "No amount set, so decide one before buying")
                 + (f" (stop at S${cap:,.0f} in total)" if cap else
                    " (no cap set)") + f". Next level {r['next']}%.")
+            if signals is not None:
+                dip_alerts.append("  " + e(signals.danny_check((reads or {}).get(tk))))
 
     verdicts = {}
     for tk in sats:
@@ -356,7 +358,9 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
             lines.append(
                 f"{'🟩' if r['dd'] <= ZONE + EPS else '⬜'} {e(c['name'])} {r['dd'] * 100:+.1f}% · "
                 + (f"hit down to {r['hit'][-1]}% · next buy {r['next']}%"
-                   if r["hit"] else f"first buy {r['next']}%"))
+                   if r["hit"] else f"first buy {r['next']}%")
+                + (" · " + e(signals.danny_short(reads.get(tk)))
+                   if reads is not None and signals is not None else ""))
 
     if sats:
         lines += ["", "<b>Your stocks</b>"]
@@ -419,21 +423,24 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
     return out
 
 
-def signal_lines(sats, today=None, scores=None):
+def signal_lines(sats, today=None, scores=None, extra=None):
     """-> (🚨 headline lines for the top, the 📡 block). Never raises: a
-    failure is one warning line in the block and no headline."""
+    failure is one warning line in the block and no headline. `extra` = names
+    read and listed but never 🚨-alerted (HYPE: the breakout tests were on
+    stocks, and its buys come from the dip ladder)."""
     if not sats:
         return [], [], None
     if signals is None:
         return [], ["", f"📡 signals unavailable today (engine import failed: "
                     f"{html.escape(type(SIGNALS_ERR).__name__, quote=False)})"], None
     try:
-        reads = signals.read_all(sats, today=today)
+        shown = {**sats, **{k: v for k, v in (extra or {}).items() if k not in sats}}
+        reads = signals.read_all(shown, today=today)
         sell = {tk for tk, st in ((scores or {}).get("stocks") or {}).items()
                 if thesis_check.score(st)["met"]}
         return (signals.alerts(sats, reads, sell, today,
                                signals.load_expectations()),
-                signals.block(sats, reads, today), reads)
+                signals.block(shown, reads, today), reads)
     except Exception as e:                        # noqa: BLE001
         return [], ["", f"📡 signals unavailable today "
                     f"({html.escape(type(e).__name__, quote=False)})"], None
@@ -531,7 +538,7 @@ def main(today=None):
             dips[tk] = None
     alert_lines, sig_lines, reads = signal_lines(
         {**(plan.get("satellite") or {}), **(plan.get("signals_also") or {})},
-        today, scores)
+        today, scores, extra=plan.get("dips"))
     if errors:
         msg = ("⚠️ <b>CRASH METER FAILED TODAY</b> — price data unavailable: "
                + html.escape("; ".join(errors), quote=False)
