@@ -5,7 +5,7 @@ Danny + whale signals for the satellite names — reinstated 2026-11-30.
 
 Owner's call (2026-11-30): bring back the original Danny-bot states and
 the 🐳 whale-accumulation read, but ONLY for the hand-picked satellite
-names in crash_plan.json (SKHY, AMZN, PLTR, ANT) — not the old universe —
+names in crash_plan.json (SKHY, AMZN, ANT) — not the old universe —
 plus `signals_also` (QQQ, added 2026-11-30: the Nasdaq-100 leg the owner
 crash-buys; signals only, no thesis check).
 
