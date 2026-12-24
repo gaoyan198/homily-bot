@@ -51,7 +51,7 @@ signal detail below are added only on **Mondays** and the morning after a monthl
   (archive/BACKTEST_RESULTS.md §52, §54, §55). HYPE gets the read but no 🚨 breakout alert:
   those tests were on stocks.
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
-  Palantir, Anthropic), its distance from its peak (information only), and what
+  Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.
 - 🔁 **weekly sell-rule check**: a second cloud agent (Sonnet, Mondays 06:00 SGT) re-judges
   ONLY your sell conditions (`breaks_if`) into `sell_watch.json` — e.g. "Chris Camillo
