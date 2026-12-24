@@ -40,6 +40,15 @@ signal detail below are added only on **Mondays** and the morning after a monthl
   to 3 days); a bounce never repeats a level, and a new all-time high resets the ladder.
   Untested, and a single name may never recover, so set `amount_sgd` (per level) and
   `cap_sgd` per name. The bot can't see what you've already bought: the cap is a reminder.
+- 🧭 **Danny's checks on the ladder** (owner 2026-12-24): each ladder line carries his read,
+  and a level alert lists his checks in his order: monthly trend → weekly trend → is the
+  price at a chip-support shelf → are whales buying the dip. The ladder decides whether you
+  buy; his checks never block a level, because he pauses in a broken trend and that is where
+  a deep ladder buys. His other rules: signals time adds, never sales; add at support, not in
+  the air between shelves; ignore the daily candle colour. Left out because our own tests
+  found no edge: the descending ribbon, the red-candle ignition and the confirmation ladder
+  (archive/BACKTEST_RESULTS.md §52, §54, §55). HYPE gets the read but no 🚨 breakout alert:
+  those tests were on stocks.
 - 📌 **why you own them**: your thesis for each satellite stock (SK hynix, Amazon,
   Palantir, Anthropic), its distance from its peak (information only), and what
   would break the thesis. Sell only if the thesis breaks, never because the price dropped.

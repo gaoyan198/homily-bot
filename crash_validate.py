@@ -414,6 +414,28 @@ assert "Planned: S$1,000 (stop at S$3,000 in total)" in o10 and "amounts and cap
 o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, new=[])})
 assert "📉" not in o10 and "🟩 A &amp; Co -21.0% · hit down to -20% · next buy -25%" in o10 and "Nothing to buy" in o10
 assert "⬜ A" in cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, dd=-0.04, new=[])}), "bounced back = not green"
+# 🧭 Danny's checks sit beside the ladder and never veto a level
+dc = lambda **k: sg.danny_check({"sig": _s10(**k), "fx": None})
+def _s10(circle="WHITE", **k):
+    s = _sig(**k); s.weekly = NS(circle=circle, score=0); return s
+x10 = dc(state="CAUTION", whale=False)
+assert "Danny ⚪ pause — monthly trend ❌ · weekly trend ❌ · at support ✅ (97.00–103.00) · whales ❌" in x10, x10
+x10 = dc(state="ACCUMULATE", circle="RED", last=110.0)
+assert "Danny ⭐ buy zone 🐳 — monthly trend ✅ · weekly trend ✅ · at support ❌" in x10 and "whales ✅" in x10, x10
+assert "none below" in dc(zone=None) and "weekly trend 🟡" in dc(state="PULLBACK", circle="AMBER")
+assert "≈" not in x10 and "9.70–10.30" in sg.danny_check({"sig": _s10(), "fx": 0.1})
+assert "too new" in sg.danny_check({"young": 23}) and "unavailable" in sg.danny_check(None)
+assert sg.danny_short(OSError()) == "Danny n/a" and sg.danny_short({"young": 3}) == "Danny: too new"
+o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": r10, "BBB": r10},
+                reads={"AAA": {"sig": _s10(whale=False), "fx": None}, "BBB": OSError()})
+assert o10.count("BUY level") == 2 and "🧭 Danny ⚪ pause" in o10 and "next buy -25% · Danny ⚪ pause" in o10, o10
+_orig = sg.read_all                                # an extra name: read + listed, never 🚨
+sg.read_all = lambda s, fetch=None, today=None: {k: dict(_rd(0), tape=k, n=900) for k in s}
+try:
+    t10, b10, d10 = cb.signal_lines({"AAA": {"name": "A"}}, extra={"HYP": {"name": "Hyp"}, "AAA": {"name": "Zed"}})
+    assert "HYP" in d10 and "Hyp" in "\n".join(b10) and "Hyp" not in "\n".join(t10) and "Zed" not in "\n".join(b10)
+finally:
+    sg.read_all = _orig
 # auto-bought names: a breakout alert never asks for a second monthly buy
 ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
 assert "monthly auto-buy covers A" in ab and "Buy this month's" not in ab, ab
