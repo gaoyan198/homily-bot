@@ -294,7 +294,7 @@ assert "Monday night's US session" in "\n".join(sg.alerts(
 # index names defer to the -10% rule; index base rates, no dud line
 ji = "\n".join(sg.alerts({"QQQ": {"name": "Nasdaq-100", "index": True}},
                          {"QQQ": _rd(0)}, exp=EXP))
-assert "your −10% rule decides Nasdaq-100 buys" in ji and "this month's" not in ji
+assert "decide Nasdaq-100 buys" in ji and "this month's" not in ji
 assert "typically +8%" in ji and "dud" not in ji
 # a fired thesis sell rule blocks the buy
 js = "\n".join(sg.alerts(s8, {"AAA": _rd(0)}, sell={"AAA"}, exp=EXP))
@@ -387,31 +387,36 @@ assert all(len(p) <= 4000 for p in cb.chunks(sec)) and \
     "\n".join(cb.chunks(sec)).count("z") == 9000
 print("[9] Telegram split: ≤4000 per part, blank lines first, lossless .. PASS")
 
-# [10] 📉 dip watch: on only while the last close is past the trigger, today's
-# unfinished bar ignored, alert only when fresh, no order without an amount
-s10 = series([100, 85, 79, 78, 90])               # Thu 1, Fri 2, Mon 5, Tue 6, Wed 7
+# [10] 📉 dip ladder: -10%, then every 5%; each level once until a new high;
+# today's unfinished bar ignored; alert only when fresh
 day10 = lambda n: datetime.date(2026, 1, n)
-r10 = cb.dip(s10, -0.20, day10(7))                # Wed's own bar is dropped
-assert r10["on"] and r10["since"] == day10(5) and r10["new"] and abs(r10["dd"] + 0.22) < 1e-9, r10
-assert not cb.dip(s10, -0.20, day10(8))["on"], "back above the trigger = not a dip"
-assert not cb.dip(s10[:4], -0.20, day10(9))["new"], "4 days in: listed, no longer alerted"
-assert cb.dip(series([100, 80]), -0.20, day10(3))["on"], "exactly the trigger counts"
-assert cb.dip([], -0.2, day10(7)) is None and cb.dip(None, -0.2, day10(7)) is None
-w10 = {"AAA": {"name": "A & Co", "below": -0.2, "amount_sgd": None, "cap_sgd": None},
-       "BBB": {"name": "Bee", "below": -0.4}}
+s10 = series([100, 90, 86, 79, 92, 84, 74.9])     # Jan 1, 2, 5, 6, 7, 8, 9
+r10 = cb.dip(s10, day10(6))                        # last closed bar = Mon 5
+assert r10["hit"] == [-10] and r10["next"] == -15 and r10["new"] == [], "exactly -10% counts; 4 days on = quiet"
+r10 = cb.dip(s10, day10(7))
+assert r10["hit"] == [-10, -15, -20] and r10["new"] == [-15, -20] and r10["next"] == -25, r10
+r9 = cb.dip(s10, day10(9))
+assert r9["hit"] == [-10, -15, -20] and abs(r9["dd"] + 0.16) < 1e-9, "a bounce and re-dip repeats nothing"
+assert cb.dip(s10, day10(10))["new"] == [-25], "only the deeper level is new"
+rn = cb.dip(series([100, 80, 101, 95]), day10(20))
+assert rn["hit"] == [] and rn["next"] == -10, "a new high resets the ladder"
+for k in range(10, 95, 5):                         # no float slip at any level
+    assert cb.dip(series([100, 100 - k]), day10(3))["hit"][-1] == -k, k
+assert cb.dip([], day10(7)) is None and cb.dip(None, day10(7)) is None
+w10 = {"AAA": {"name": "A & Co", "amount_sgd": None, "cap_sgd": None}, "BBB": {"name": "Bee"}}
 q10 = datetime.date(2026, 12, 10)
 o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": r10, "BBB": None})
-assert "📉 <b>A &amp; Co dip</b>: -22% from its peak, past your -20% trigger" in o10, o10
-assert "No dip amount set" in o10 and "no cap set" in o10 and "dip amounts and caps" in o10
-assert "Nothing to buy" not in o10 and "❔ Bee price unavailable today · trigger -40%" in o10
-w10["AAA"].update(amount_sgd=500, cap_sgd=3000)
-o10 = cb.render(q10, legs, dict(plan, dips={"AAA": w10["AAA"]}), dips={"AAA": r10})
-assert "Planned dip buy: S$500 (stop at S$3,000 in total)" in o10 and "amounts and caps" not in o10
-o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, new=False)})
-assert "📉" not in o10 and "🟩 A &amp; Co -22% · DIP since 05 Jan" in o10 and "Nothing to buy" in o10
+assert "A &amp; Co: BUY level -15% and -20% hit</b> (now -21.0% from its high)" in o10, o10
+assert "No amount set" in o10 and "no cap set" in o10 and "dip amounts and caps" in o10
+assert "Nothing to buy" not in o10 and "❔ Bee price unavailable today" in o10
+o10 = cb.render(q10, legs, dict(plan, dips={"AAA": {"name": "A", "amount_sgd": 500, "cap_sgd": 3000}}), dips={"AAA": r10})
+assert "Planned: S$1,000 (stop at S$3,000 in total)" in o10 and "amounts and caps" not in o10, "two levels = two buys"
+o10 = cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, new=[])})
+assert "📉" not in o10 and "🟩 A &amp; Co -21.0% · hit down to -20% · next buy -25%" in o10 and "Nothing to buy" in o10
+assert "⬜ A" in cb.render(q10, legs, dict(plan, dips=w10), dips={"AAA": dict(r10, dd=-0.04, new=[])}), "bounced back = not green"
 # auto-bought names: a breakout alert never asks for a second monthly buy
 ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
 assert "monthly auto-buy covers A" in ab and "Buy this month's" not in ab, ab
-print("[10] dip watch: own triggers, fresh alerts, caps, auto-buys ....... PASS")
+print("[10] dip ladder: -10% then every 5%, once each, new high resets ... PASS")
 
 print("\nAll crash_bot checks passed.")

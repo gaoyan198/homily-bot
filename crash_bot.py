@@ -18,8 +18,10 @@ What it prints (each morning Mon–Sat, ~08:41 SGT — every US close):
   💰 cash pile   — what should be waiting, per leg, if the sheet was followed
   🧾 debt        — countdown to debt-free (crash_plan.json "debt")
   🛒 buy sheet   — on the first weekday of the month, and on a trigger day
-  📉 dip watch   — Amazon, Anthropic, HYPE vs their own triggers
-                   (crash_plan.json "dips"; untested, capped, owner 2026-12-24)
+  📉 dip ladder  — Nasdaq-100, Amazon, Anthropic, HYPE: buy at -10% from the
+                   all-time high, then every further 5% (crash_plan.json
+                   "dips"; untested, owner 2026-12-24). A leg listed there
+                   leaves the cash-pile rule below.
   📡 signals     — Danny + 🐳 whale reads on the satellite names only
                    (signals.py, reinstated 2026-11-30; info, never orders)
 
@@ -53,6 +55,7 @@ else:
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_FILE = os.path.join(HERE, "crash_plan.json")
+FIRST_DIP, DIP_STEP = 10, 5       # dip ladder: -10%, then every further 5%
 ZONE = -0.10                      # buy zone opens at 10% below the peak
 EPS = 1e-12                       # float slack: exactly -10.0% opens the zone
 LEGS = (("SPY", "S&P 500", "CSPX"), ("QQQ", "Nasdaq-100", "XNAS"))
@@ -109,24 +112,29 @@ def meter(series, zone=ZONE):
             "deepest": deepest, "trigger_today": on and since == d}
 
 
-def dip(series, below, today):
-    """Pure. One single-name dip read, or None without a closed bar. Unlike
-    the index zone this does NOT stay open until a new high: the name counts
-    as a dip only while its last close is at or under the trigger. Bars dated
-    `today` are dropped (crypto trades around the clock, so today's bar is
-    unfinished). -> {"dd", "on", "since" (first close of this dip), "new"
-    (began within 3 days, so a Saturday or Sunday start reaches Monday)}."""
-    peak, since, dd = 0.0, None, None
+def dip(series, today):
+    """Pure. The owner's dip ladder (2026-12-24) for one name, or None
+    without a closed bar: buy at -10% from the all-time high, then again at
+    every further 5% (-15%, -20%, ...). A level is hit once, on the first
+    close at or under it; only a new all-time high resets the ladder, so a
+    bounce never repeats a buy. Bars dated `today` are dropped (crypto's is
+    unfinished). -> {"dd", "hit" (levels hit since the peak, in whole %),
+    "new" (those hit within 3 days, so a weekend hit reaches Monday),
+    "next" (the next level)}."""
+    peak, hits, dd = 0.0, [], None
     for d, p in series or []:
         if d >= today:
             break
-        peak = max(peak, p)
+        if p >= peak:
+            peak, hits = p, []
         dd = p / peak - 1
-        since = (since or d) if dd <= below + EPS else None
+        while dd <= -(FIRST_DIP + DIP_STEP * len(hits)) / 100 + EPS:
+            hits.append(d)
     if dd is None:
         return None
-    return {"dd": dd, "on": since is not None, "since": since,
-            "new": since is not None and (today - since).days <= 3}
+    lv = [-(FIRST_DIP + DIP_STEP * i) for i in range(len(hits) + 1)]
+    return {"dd": dd, "hit": lv[:-1], "next": lv[-1],
+            "new": [x for x, d in zip(lv, hits) if (today - d).days <= 3]}
 
 
 def zone_by_day(series, zone=ZONE):
@@ -266,14 +274,15 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
     for tk, c in watch.items():
         r = dips.get(tk)
         if r and r["new"]:
-            amt, cap = c.get("amount_sgd"), c.get("cap_sgd")
+            amt, cap, n = c.get("amount_sgd"), c.get("cap_sgd"), len(r["new"])
             dip_alerts.append(
-                f"📉 <b>{e(c['name'])} dip</b>: {r['dd'] * 100:.0f}% from its "
-                f"peak, past your {c['below'] * 100:.0f}% trigger. "
-                + (f"Planned dip buy: S${amt:,.0f}" if amt else
-                   "No dip amount set, so decide one before buying")
+                f"📉 <b>{e(c['name'])}: BUY level "
+                + " and ".join(f"{x}%" for x in r["new"])
+                + f" hit</b> (now {r['dd'] * 100:.1f}% from its high). "
+                + (f"Planned: S${amt * n:,.0f}" if amt else
+                   "No amount set, so decide one before buying")
                 + (f" (stop at S${cap:,.0f} in total)" if cap else
-                   " (no cap set)"))
+                   " (no cap set)") + f". Next level {r['next']}%.")
 
     verdicts = {}
     for tk in sats:
@@ -338,14 +347,16 @@ def render(today, legs, plan, sat_prices=None, scores=None, sig_lines=None,
         lines.append(debt_line(plan.get("debt") or {}, today))
 
     if watch:
-        lines += ["", "<b>Dip watch</b> — your own triggers (untested)"]
+        lines += ["", "<b>Dip ladder</b> — buy at −10%, then every 5% lower"]
         for tk, c in watch.items():
             r = dips.get(tk)
-            trig = f"trigger {c['below'] * 100:.0f}%"
+            if not r:
+                lines.append(f"❔ {e(c['name'])} price unavailable today")
+                continue
             lines.append(
-                f"❔ {e(c['name'])} price unavailable today · {trig}" if not r else
-                f"{'🟩' if r['on'] else '⬜'} {e(c['name'])} {r['dd'] * 100:+.0f}% · "
-                + (f"DIP since {r['since']:%d %b} ({trig})" if r["on"] else trig))
+                f"{'🟩' if r['dd'] <= ZONE + EPS else '⬜'} {e(c['name'])} {r['dd'] * 100:+.1f}% · "
+                + (f"hit down to {r['hit'][-1]}% · next buy {r['next']}%"
+                   if r["hit"] else f"first buy {r['next']}%"))
 
     if sats:
         lines += ["", "<b>Your stocks</b>"]
@@ -375,8 +386,8 @@ def satellite_block(sats, prices, esc=lambda x: html.escape(str(x), quote=False)
                     scores=None, today=None):
     """Pure. The daily thesis reminder. `sats` = crash_plan.json "satellite"
     ({ticker: {name, thesis[], breaks_if[]}}); `prices` = {ticker: series or
-    None}. Distance from peak is INFORMATION ONLY here; the owner's dip
-    triggers live in the separate dip watch. Why they stay small and capped: waiting for single-name dips lost to scheduled buying every time
+    None}. Distance from peak is INFORMATION ONLY here; the owner's
+    dip levels live in the separate dip ladder. Why they stay small and capped: waiting for single-name dips lost to scheduled buying every time
     the old repo tested it (archive/BACKTEST_RESULTS §5f/§17/§30), and a
     single company, unlike the index, can fall and never come back."""
     if not sats:
@@ -487,6 +498,8 @@ def main(today=None):
     start = (datetime.date.fromisoformat(plan["start"])
              if plan.get("start") else None)
     for sym, name, fund in LEGS:
+        if sym in (plan.get("dips") or {}):       # bought on the ladder instead
+            continue
         try:
             s = fetch(sym)
             series[sym] = s
@@ -507,12 +520,12 @@ def main(today=None):
     # satellites + index legs the owner also wants read (crash_plan.json
     # "signals_also": QQQ) — info beside the −10% rule, never instead of it
     scores = thesis_check.load_scores()
-    # 📉 dip watch: fail-soft, a missing price prints as unavailable
+    # 📉 dip ladder: fail-soft, a missing price prints as unavailable
     dips = {}
     for tk, c in (plan.get("dips") or {}).items():
         try:
             s = sat_prices.get(tk) or fetch(c["yahoo"], tries=2, min_bars=1)
-            dips[tk] = dip(s, c["below"], today)
+            dips[tk] = dip(s, today)
         except Exception as e:                    # noqa: BLE001
             print(f"[dips] {tk}: {type(e).__name__}: {e}")
             dips[tk] = None
