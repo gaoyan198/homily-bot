@@ -480,6 +480,8 @@ assert not cb.load_plan()["split"] and "SPY" not in cb.load_plan()["signals_also
 # auto-bought names: a breakout alert never asks for a second monthly buy
 ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 600}}, {"AAA": _rd(0)}, exp=EXP))
 assert "monthly auto-buy covers the rest" in ab and "Buy this month's" not in ab, ab
+ab = "\n".join(sg.alerts({"AAA": {"name": "A", "auto_buy_sgd": 0}}, {"AAA": _rd(0)}, exp=EXP))
+assert "A is bought on dips only" in ab and "Buy this month's" not in ab and "auto-buy covers" not in ab, ab
 print("[10] dip ladder: -10% then every 5%, once each, new high resets ... PASS")
 
 print("\nAll crash_bot checks passed.")

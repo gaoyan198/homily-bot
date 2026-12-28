@@ -2,8 +2,8 @@
 
 The plan (owner 2026-12-24, "all in on tech"):
 
-1. **Auto-buys:** S$600 Amazon + S$600 Anthropic every month, going up once the debt is
-   cleared (June 2027). Placed by the broker; the bot never asks for them.
+1. **Auto-buys:** Anthropic only since 2026-12-28: S$600 on the 18th + S$600 on the 29th,
+   going up once the debt is cleared (June 2027). Amazon is now bought on dips only. Placed by the broker; the bot never asks for them.
 2. **Dip buys:** Nasdaq-100 (bought as **XNAS**, Ireland-domiciled: less dividend tax, no US
    estate tax), Amazon, Anthropic and HYPE, on the 📉 dip ladder below.
 3. **Never with borrowed money.**

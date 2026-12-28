@@ -381,8 +381,11 @@ def alerts(sats, reads, sell=frozenset(), today=None, exp=None,
         elif tk in sell:
             out.append(f"  ⛔ Don't buy — your sell rule for {nm} fired. "
                        "Decide first if you still own it.")
-        elif c.get("auto_buy_sgd"):
-            out.append(f"  👉 Only the held dip money, if listed above. Your monthly auto-buy covers the rest.")
+        elif c.get("auto_buy_sgd") is not None:   # 0 = no monthly buy
+            out.append("  👉 Only the held dip money, if listed above. "
+                       + ("Your monthly auto-buy covers the rest."
+                          if c["auto_buy_sgd"] else
+                          f"{nm} is bought on dips only."))
         else:
             out.append(f"  👉 <b>Buy this month's {nm} amount in {session} US "
                        "session</b> if you haven't yet. No extra money.")
